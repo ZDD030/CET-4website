@@ -16,20 +16,20 @@ function importWithTimeout(url, timeoutMs = SUPABASE_SDK_IMPORT_TIMEOUT_MS) {
     import(url),
     new Promise((_, reject) => {
       window.setTimeout(() => {
-        reject(new Error(`timeout after ${Math.round(timeoutMs / 1000)}s`));
+        reject(new Error(`加载超时 ${Math.round(timeoutMs / 1000)} 秒`));
       }, timeoutMs);
     }),
   ]);
 }
 
 function reportBootstrapError(error) {
-  const message = error && error.message ? error.message : String(error || "Unknown bootstrap error");
+  const message = error && error.message ? error.message : String(error || "未知启动错误");
   console.error("Bootstrap failed", error);
   window.__cet4_app_interactive = false;
 
   try {
     if (ui["alert"]) {
-      showAlert(`Bootstrap failed: ${message}`, "error", 10000);
+      showAlert(`页面启动失败：${message}`, "error", 10000);
       return;
     }
   } catch (_innerError) {
@@ -37,7 +37,7 @@ function reportBootstrapError(error) {
   }
 
   try {
-    window.alert(`Bootstrap failed: ${message}`);
+    window.alert(`页面启动失败：${message}`);
   } catch (_alertError) {
     // No-op.
   }
@@ -63,7 +63,7 @@ async function ensureCreateClientFactory() {
   }
 
   console.error("Failed to load Supabase SDK", failures);
-  throw new Error("Unable to load the login service. Check network/CDN access and refresh.");
+  throw new Error("登录服务加载失败，请检查网络或资源加载状态后刷新。");
 }
 
 const MODULE_LABELS = {
@@ -254,7 +254,7 @@ async function init() {
   } = await supabase.auth.getSession();
 
   if (error) {
-    showAlert(`读取会话失败: ${error.message}`, "error");
+    showAlert(`读取会话失败：${error.message}`, "error");
   }
 
   currentSession = session;
@@ -269,13 +269,13 @@ async function init() {
 function bindGlobalErrorHandlers() {
   window.addEventListener("error", (event) => {
     if (event?.message) {
-      showAlert(`前端错误: ${event.message}`, "error", 7000);
+      showAlert(`前端错误：${event.message}`, "error", 7000);
     }
   });
 
   window.addEventListener("unhandledrejection", (event) => {
     const msg = event?.reason?.message || String(event?.reason || "未知 Promise 错误");
-    showAlert(`异步错误: ${msg}`, "error", 7000);
+    showAlert(`异步错误：${msg}`, "error", 7000);
   });
 }
 
@@ -563,7 +563,7 @@ function rebuildHistoryPanelLayout() {
   floatingBtn.type = "button";
   floatingBtn.title = "快速回到月度打卡板";
   floatingBtn.innerHTML = `
-    <span class="history-floating-kicker">MONTHLY</span>
+    <span class="history-floating-kicker">月度总览</span>
     <strong id="history-floating-label">本月打卡</strong>
   `;
   ui["history-floating-btn"] = floatingBtn;
@@ -578,7 +578,7 @@ function rebuildHistoryPanelLayout() {
   calendarHead.className = "history-calendar-head";
   const calendarLead = document.createElement("div");
   calendarLead.innerHTML = `
-    <p class="teacher-review-kicker">MONTHLY CHECKBOARD</p>
+    <p class="teacher-review-kicker">月度打卡</p>
     <h3>我的月度打卡板</h3>
   `;
   calendarLead.appendChild(filterState);
@@ -1147,8 +1147,8 @@ function renderMotivation() {
 
   const now = new Date();
   const index = (now.getFullYear() + now.getMonth() * 31 + now.getDate()) % quotes.length;
-  ui["motivation-quote"].textContent = `${quotes[index].zh} / ${quotes[index].en}`;
-  ui["motivation-sub"].textContent = "今天完成计划中的一小步，就是上岸的一大步。 / Small daily wins lead to big exam results.";
+  ui["motivation-quote"].textContent = quotes[index].zh;
+  ui["motivation-sub"].textContent = "今天把计划往前推一小步，离目标就更近一大步。";
 }
 
 function isAdminUser() {
@@ -1370,7 +1370,7 @@ async function ensureProfile() {
     .maybeSingle();
 
   if (error) {
-    showAlert(`读取 profile 失败: ${error.message}`, "error");
+    showAlert(`读取账号资料失败：${error.message}`, "error");
     return false;
   }
 
@@ -1383,7 +1383,7 @@ async function ensureProfile() {
     });
 
     if (insertError) {
-      showAlert(`创建 profile 失败: ${insertError.message}`, "error");
+      showAlert(`创建账号资料失败：${insertError.message}`, "error");
       return false;
     }
 
@@ -1398,7 +1398,7 @@ async function ensureProfile() {
   }
 
   if (error || !data) {
-    showAlert(`获取 profile 失败: ${error?.message ?? "未知错误"}`, "error");
+    showAlert(`获取账号资料失败：${error?.message ?? "未知错误"}`, "error");
     return false;
   }
 
@@ -1702,7 +1702,7 @@ function stopMessagePolling() {
 
 function toggleMessagePanel() {
   if (!messagesFeatureReady) {
-    showAlert("消息提醒功能需要先执行最新的 schema.sql。", "error", 3600, true);
+    showAlert("消息提醒功能需要先执行最新数据库脚本。", "error", 3600, true);
     return;
   }
 
@@ -1737,7 +1737,7 @@ function renderMessageList() {
   }
 
   if (!messagesFeatureReady) {
-    holder.innerHTML = "<p class=\"muted\">当前数据库还没升级到新版消息结构，执行最新 schema.sql 后这里会自动启用。</p>";
+    holder.innerHTML = "<p class=\"muted\">当前数据库还没升级到新版消息结构，执行最新数据库脚本后这里会自动启用。</p>";
     renderMessageBell();
     return;
   }
@@ -1796,7 +1796,7 @@ async function loadMessages(silent = false) {
       return;
     }
     if (!silent) {
-      showAlert(`读取消息提醒失败: ${error.message}`, "error", 4800, true);
+      showAlert(`读取消息提醒失败：${error.message}`, "error", 4800, true);
     }
     return;
   }
@@ -1821,7 +1821,7 @@ async function markMessageRead(messageId) {
 
   if (error) {
     if (!isMessageSchemaError(error)) {
-      showAlert(`标记消息已读失败: ${error.message}`, "error", 4200, true);
+      showAlert(`标记消息已读失败：${error.message}`, "error", 4200, true);
     }
     return;
   }
@@ -1848,7 +1848,7 @@ async function markAllMessagesRead() {
     .eq("recipient_id", currentSession.user.id);
 
   if (error) {
-    showAlert(`全部已读失败: ${error.message}`, "error", 4200, true);
+    showAlert(`全部已读失败：${error.message}`, "error", 4200, true);
     return;
   }
 
@@ -1979,12 +1979,12 @@ async function loadCalendarDataForStudent(studentId, monthDate) {
       calendarFeatureReady = false;
       return null;
     }
-    showAlert(`读取打卡日历失败: ${marksResp.error.message}`, "error", 4800, true);
+    showAlert(`读取打卡日历失败：${marksResp.error.message}`, "error", 4800, true);
     return null;
   }
 
   if (submissionsResp.error) {
-    showAlert(`读取打卡提交统计失败: ${submissionsResp.error.message}`, "error", 4800, true);
+    showAlert(`读取打卡提交统计失败：${submissionsResp.error.message}`, "error", 4800, true);
     return null;
   }
 
@@ -2149,14 +2149,14 @@ function renderCalendarGrid(holder, monthDate, marks, countMap, options = {}) {
   }
 
   if (!calendarFeatureReady) {
-    holder.innerHTML = `<p class="muted">Calendar data is not ready in the database yet.</p>`;
+    holder.innerHTML = `<p class="muted">日历数据暂时还没准备好，请先完成数据库升级。</p>`;
     return;
   }
 
   const editable = Boolean(options.editable);
   const filterable = Boolean(options.filterable);
   const selectedDate = String(options.selectedDate || "");
-  const weekdays = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+  const weekdays = ["周一", "周二", "周三", "周四", "周五", "周六", "周日"];
   const markMap = new Map((marks ?? []).map((row) => [row.mark_date, row]));
   const cells = buildCalendarCells(monthDate);
   const today = toIsoDate(new Date());
@@ -2180,23 +2180,23 @@ function renderCalendarGrid(holder, monthDate, marks, countMap, options = {}) {
         ? `<span class="calendar-mark"></span>`
         : `<span class="calendar-mark kind-${kind}" title="${CALENDAR_MARK_LABELS[kind] ?? kind}"></span>`;
       const countHtml = count > 0 ? `<span class="calendar-count-badge">${count}</span>` : "";
-      const todayHtml = cell.iso === today ? `<span class="calendar-today-pill">Today</span>` : "";
+      const todayHtml = cell.iso === today ? `<span class="calendar-today-pill">今日</span>` : "";
       const inner = `
         <span class="calendar-cell-head">
           <span class="calendar-cell-day-wrap">
             <span class="calendar-cell-day">${cell.day}</span>
             ${todayHtml}
           </span>
-          <span class="calendar-cell-submissions">${count > 0 ? `${count} modules` : "No submit"}</span>
+          <span class="calendar-cell-submissions">${count > 0 ? `${count} 项提交` : "未提交"}</span>
         </span>
         ${markHtml}
         ${countHtml}
       `;
       if (editable) {
-        return `<button class="${classes}" type="button" data-calendar-date="${cell.iso}" title="Switch teacher mark">${inner}</button>`;
+        return `<button class="${classes}" type="button" data-calendar-date="${cell.iso}" title="切换老师标记">${inner}</button>`;
       }
       if (filterable) {
-        return `<button class="${classes}" type="button" data-history-date="${cell.iso}" title="${selectedDate === cell.iso ? "Clear date filter" : `Filter by ${cell.iso}`}">${inner}</button>`;
+        return `<button class="${classes}" type="button" data-history-date="${cell.iso}" title="${selectedDate === cell.iso ? "清空日期筛选" : `按 ${cell.iso} 筛选`}">${inner}</button>`;
       }
       return `<article class="${classes}">${inner}</article>`;
     }),
@@ -2226,7 +2226,7 @@ async function cycleTeacherCalendarMark(markDate) {
       .delete()
       .eq("id", current.id);
     if (error) {
-      showAlert(`删除日历标记失败: ${error.message}`, "error", 4200, true);
+      showAlert(`删除日历标记失败：${error.message}`, "error", 4200, true);
       return;
     }
     teacherCalendarMarks = teacherCalendarMarks.filter((row) => row.id !== current.id);
@@ -2244,7 +2244,7 @@ async function cycleTeacherCalendarMark(markDate) {
       .select("*")
       .maybeSingle();
     if (error) {
-      showAlert(`保存日历标记失败: ${error.message}`, "error", 4200, true);
+      showAlert(`保存日历标记失败：${error.message}`, "error", 4200, true);
       return;
     }
     const saved = data || { ...payload, id: current?.id || `local_${markDate}` };
@@ -2270,8 +2270,8 @@ function openImagePreview(submissionId, sourceUrl, options = {}) {
   const enableTransforms = Boolean(options.enableTransforms);
   const title = options.title || defaultTitle;
   const tip = options.tip || (enableTransforms
-    ? "Rotate and flip only affect this preview."
-    : "Zoom-only preview. The original image never changes.");
+    ? "旋转和翻转只影响当前预览，不会修改原图。"
+    : "这里只提供放大预览，不会修改原图。");
 
   previewState.open = true;
   previewState.submissionId = submissionId;
@@ -2299,13 +2299,13 @@ function closeImagePreview() {
   previewState.submissionId = null;
   previewState.sourceUrl = "";
   previewState.title = "图片预览";
-  previewState.tip = "Zoom-only preview. The original image never changes.";
+  previewState.tip = "这里只提供放大预览，不会修改原图。";
   previewState.allowAnnotate = false;
   previewState.enableTransforms = false;
   resetImagePreviewTransform(false);
   ui["image-preview-img"].removeAttribute("src");
   ui["image-preview-title"].textContent = "图片预览";
-  ui["image-preview-tip"].textContent = "Zoom-only preview. The original image never changes.";
+  ui["image-preview-tip"].textContent = "这里只提供放大预览，不会修改原图。";
   ui["image-preview-open-annot-btn"].classList.toggle("hidden", !isReviewerProfile());
   setImagePreviewToolVisibility();
   ui["image-preview-modal"].classList.add("hidden");
@@ -2373,7 +2373,7 @@ function isReviewerProfile() {
 
 async function signUp() {
   if (!supabase) {
-    showAlert("Login service is still loading. Refresh the page and try again.", "error");
+    showAlert("登录服务还在加载中，请刷新页面后重试。", "error");
     return;
   }
 
@@ -2386,7 +2386,7 @@ async function signUp() {
 
   const { error } = await supabase.auth.signUp({ email, password });
   if (error) {
-    showAlert(`注册失败: ${error.message}`, "error");
+    showAlert(`注册失败：${error.message}`, "error");
     return;
   }
 
@@ -2395,7 +2395,7 @@ async function signUp() {
 
 async function signIn() {
   if (!supabase) {
-    showAlert("Login service is still loading. Refresh the page and try again.", "error");
+    showAlert("登录服务还在加载中，请刷新页面后重试。", "error");
     return;
   }
 
@@ -2409,7 +2409,7 @@ async function signIn() {
 
   const { error } = await supabase.auth.signInWithPassword({ email, password });
   if (error) {
-    showAlert(`登录失败: ${error.message}`, "error");
+    showAlert(`登录失败：${error.message}`, "error");
     return;
   }
 
@@ -2419,7 +2419,7 @@ async function signIn() {
 async function signOut() {
   const { error } = await supabase.auth.signOut();
   if (error) {
-    showAlert(`退出失败: ${error.message}`, "error");
+    showAlert(`退出失败：${error.message}`, "error");
     return;
   }
 
@@ -2429,7 +2429,7 @@ async function signOut() {
 async function claimTeacherRole() {
   const { data, error } = await supabase.rpc("claim_teacher_role");
   if (error) {
-    showAlert(`设为老师失败: ${error.message}`, "error");
+    showAlert(`设为老师失败：${error.message}`, "error");
     return;
   }
 
@@ -2446,7 +2446,7 @@ async function claimTeacherRole() {
 async function claimAdminRole() {
   const { data, error } = await supabase.rpc("claim_admin_role");
   if (error) {
-    showAlert(`设为管理员失败: ${error.message}`, "error", 5200, true);
+    showAlert(`设为管理员失败：${error.message}`, "error", 5200, true);
     return;
   }
 
@@ -2528,7 +2528,7 @@ async function loadProfiles() {
     .order("created_at", { ascending: true });
 
   if (error) {
-    showAlert(`读取用户列表失败: ${error.message}`, "error");
+    showAlert(`读取用户列表失败：${error.message}`, "error");
     return false;
   }
 
@@ -2583,7 +2583,7 @@ function renderRoleTargets(users) {
   for (const user of users) {
     const option = document.createElement("option");
     option.value = user.id;
-    option.textContent = `${describeUser(user)} (${user.role}${user.is_admin ? "/admin" : ""})`;
+    option.textContent = `${describeUser(user)}（${roleLabel(user)}）`;
     select.appendChild(option);
   }
 }
@@ -2697,7 +2697,7 @@ async function setUserRole() {
     await loadProfiles();
     await refreshData();
   }).catch((error) => {
-    showAlert(`设置角色失败: ${error.message}`, "error");
+    showAlert(`设置角色失败：${error.message}`, "error");
   });
 }
 
@@ -2728,7 +2728,7 @@ async function saveIdentityLabel() {
     await loadProfiles();
     loadIdentityFromSelection();
   }).catch((error) => {
-    showAlert(`保存身份标识失败: ${error.message}`, "error");
+    showAlert(`保存身份标识失败：${error.message}`, "error");
   });
 }
 
@@ -2741,7 +2741,7 @@ async function setIdentityToEmail() {
   }
 
   if (!profile.login_email) {
-    showAlert("该账号尚未同步邮箱，请先执行最新 schema.sql。", "error", 5200, true);
+    showAlert("该账号尚未同步邮箱，请先执行最新数据库脚本。", "error", 5200, true);
     return;
   }
 
@@ -2784,16 +2784,16 @@ function readAiConfig() {
 
 function validateAiConfig(config) {
   if (!config.endpoint) {
-    throw new Error("请填写 AI Endpoint。");
+    throw new Error("请填写接口地址。");
   }
   if (!config.model) {
-    throw new Error("请填写 AI Model。");
+    throw new Error("请填写批改模型。");
   }
   if (!config.visionModel) {
-    throw new Error("请填写 Vision Model。");
+    throw new Error("请填写识图模型。");
   }
   if (!config.apiKey) {
-    throw new Error("请填写 AI API Key。");
+    throw new Error("请填写接口密钥。");
   }
 }
 
@@ -2810,7 +2810,7 @@ function saveAiConfig() {
   localStorage.setItem("cet4_ai_model", config.model);
   localStorage.setItem("cet4_ai_vision_model", config.visionModel);
   localStorage.setItem("cet4_ai_key", config.apiKey);
-  showAlert("AI 配置已保存。", "info", 2200, true);
+  showAlert("接口配置已保存。", "info", 2200, true);
 }
 
 async function testAiConnection() {
@@ -2827,12 +2827,12 @@ async function testAiConnection() {
     );
 
     if (!text.includes("连接成功")) {
-      throw new Error("API 已响应，但返回格式异常。");
+      throw new Error("接口已响应，但返回格式异常。");
     }
 
-    showAlert("AI 接口连接成功。", "info", 2600, true);
+    showAlert("接口连接成功。", "info", 2600, true);
   }).catch((error) => {
-    showAlert(`AI 接口测试失败: ${error.message}`, "error", 6500, true);
+    showAlert(`接口测试失败：${error.message}`, "error", 6500, true);
   });
 }
 
@@ -2899,7 +2899,7 @@ async function reviewEssayWithAi() {
     renderEssayChatLog();
     showAlert("作文批改完成。", "info", 2800, true);
   }).catch((error) => {
-    showAlert(`作文批改失败: ${error.message}`, "error", 7200, true);
+    showAlert(`作文批改失败：${error.message}`, "error", 7200, true);
   });
 }
 
@@ -2914,7 +2914,7 @@ async function sendEssayChat() {
     if (!essayChatHistory.length) {
       const seed = ui["essay-content"].value.trim();
       if (!seed) {
-        throw new Error("请先填写作文或先做一次 AI 批改。");
+        throw new Error("请先填写作文，或先做一次智能批改。");
       }
       essayChatHistory = [
         { role: "system", content: "你是CET-4写作老师，回答要简洁、可执行。" },
@@ -2928,7 +2928,7 @@ async function sendEssayChat() {
     input.value = "";
     renderEssayChatLog();
   }).catch((error) => {
-    showAlert(`发送失败: ${error.message}`, "error", 6200, true);
+    showAlert(`发送失败：${error.message}`, "error", 6200, true);
   });
 }
 
@@ -2941,14 +2941,14 @@ function renderEssayChatLog() {
 
   const items = essayChatHistory.filter((x) => x.role === "user" || x.role === "assistant");
   if (!items.length) {
-    box.innerHTML = "<p class=\"muted\">还没有聊天记录，先点一次“AI 批改作文”。</p>";
+    box.innerHTML = "<p class=\"muted\">还没有聊天记录，先点一次“智能批改作文”。</p>";
     return;
   }
 
   for (const row of items.slice(-14)) {
     const div = document.createElement("div");
     div.className = `chat-item ${row.role}`;
-    div.innerHTML = `<strong>${row.role === "user" ? "你" : "AI老师"}：</strong>${escapeHtml(row.content)}`;
+    div.innerHTML = `<strong>${row.role === "user" ? "你" : "智能老师"}：</strong>${escapeHtml(row.content)}`;
     box.appendChild(div);
   }
 
@@ -2974,7 +2974,7 @@ async function callAiChat(messages, timeoutMs = 45000, modelOverride = "") {
       }),
     }),
     timeoutMs,
-    "AI 接口请求超时"
+    "接口请求超时"
   );
 
   let payload = null;
@@ -3000,7 +3000,7 @@ async function callAiChat(messages, timeoutMs = 45000, modelOverride = "") {
     || "";
 
   if (!text) {
-    throw new Error("AI 返回内容为空。");
+    throw new Error("接口返回内容为空。");
   }
 
   return String(text).trim();
@@ -3028,11 +3028,11 @@ function appendEssayImageFiles(picked) {
 
   for (const file of picked) {
     if (!file.type.startsWith("image/")) {
-      showAlert(`已跳过非图片: ${file.name}`, "error");
+      showAlert(`已跳过非图片：${file.name}`, "error");
       continue;
     }
     if (file.size > MAX_ESSAY_IMAGE_SIZE) {
-      showAlert(`图片超过 ${Math.floor(MAX_ESSAY_IMAGE_SIZE / 1024 / 1024)}MB: ${file.name}`, "error");
+      showAlert(`图片超过 ${Math.floor(MAX_ESSAY_IMAGE_SIZE / 1024 / 1024)}MB：${file.name}`, "error");
       continue;
     }
     if (essayPendingImages.length >= MAX_ESSAY_IMAGE_COUNT) {
@@ -3102,7 +3102,7 @@ async function runEssayOcrOnly() {
     ui["essay-content"].value = text;
     showAlert("图片作文识别完成，已填入正文。", "info", 2800, true);
   }).catch((error) => {
-    showAlert(`图片识别失败: ${error.message}`, "error", 6800, true);
+    showAlert(`图片识别失败：${error.message}`, "error", 6800, true);
   });
 }
 
@@ -3279,7 +3279,7 @@ async function loadTranslationPromptCatalog(force = false) {
     .limit(300);
 
   if (error) {
-    showAlert(`读取翻译题库失败: ${error.message}`, "error", 6400, true);
+    showAlert(`读取翻译题库失败：${error.message}`, "error", 6400, true);
     translationPromptCache = [];
     renderTranslationPromptSelect();
     return [];
@@ -3500,11 +3500,11 @@ function appendTranslationImageFiles(picked) {
 
   for (const file of picked) {
     if (!file.type.startsWith("image/")) {
-      showAlert(`已跳过非图片: ${file.name}`, "error");
+      showAlert(`已跳过非图片：${file.name}`, "error");
       continue;
     }
     if (file.size > MAX_TRANSLATION_IMAGE_SIZE) {
-      showAlert(`图片超过 ${Math.floor(MAX_TRANSLATION_IMAGE_SIZE / 1024 / 1024)}MB: ${file.name}`, "error");
+      showAlert(`图片超过 ${Math.floor(MAX_TRANSLATION_IMAGE_SIZE / 1024 / 1024)}MB：${file.name}`, "error");
       continue;
     }
     if (translationPendingImages.length >= MAX_TRANSLATION_IMAGE_COUNT) {
@@ -3575,7 +3575,7 @@ async function runTranslationOcrOnly() {
     ui["translation-student-text"].value = text;
     showAlert("手写译文识别完成，已填入文本框。", "info", 2800, true);
   }).catch((error) => {
-    showAlert(`翻译图片识别失败: ${error.message}`, "error", 6800, true);
+    showAlert(`翻译图片识别失败：${error.message}`, "error", 6800, true);
   });
 }
 
@@ -3732,7 +3732,7 @@ async function reviewTranslationWithAi() {
     }
     showAlert("翻译批改完成，已保存到记录。", "info", 3200, true);
   }).catch((error) => {
-    showAlert(`翻译批改失败: ${error.message}`, "error", 7200, true);
+    showAlert(`翻译批改失败：${error.message}`, "error", 7200, true);
   });
 }
 
@@ -3902,7 +3902,7 @@ async function loadMyTranslationAttempts(forceReloadPrompts = false) {
     .limit(80);
 
   if (error) {
-    showAlert(`读取翻译批改记录失败: ${error.message}`, "error", 6500, true);
+    showAlert(`读取翻译批改记录失败：${error.message}`, "error", 6500, true);
     return;
   }
 
@@ -3937,7 +3937,7 @@ async function loadTeacherTranslationAttempts() {
 
   const { data, error } = await query;
   if (error) {
-    showAlert(`读取翻译作答列表失败: ${error.message}`, "error", 6500, true);
+    showAlert(`读取翻译作答列表失败：${error.message}`, "error", 6500, true);
     return;
   }
 
@@ -3967,7 +3967,7 @@ async function loadTranslationReviewMap(attemptIds) {
     .in("attempt_id", attemptIds);
 
   if (error) {
-    showAlert(`读取翻译老师复核失败: ${error.message}`, "error", 6200, true);
+    showAlert(`读取翻译老师复核失败：${error.message}`, "error", 6200, true);
     return map;
   }
 
@@ -3985,7 +3985,7 @@ function renderMyTranslationHistory() {
   holder.innerHTML = "";
 
   if (!myTranslationAttemptCache.length) {
-    holder.innerHTML = "<p class=\"muted\">还没有翻译 AI 批改记录。</p>";
+    holder.innerHTML = "<p class=\"muted\">还没有翻译智能批改记录。</p>";
     return;
   }
 
@@ -4004,7 +4004,7 @@ function renderMyTranslationHistory() {
         <strong>${escapeHtml(title)}</strong>
         <span class="status-chip ${review ? "status-passed" : "status-pending"}">${review ? "已复核" : "待复核"}</span>
       </div>
-      <p class="translation-attempt-meta">时间：${escapeHtml(formatDateTime(row.created_at))} · AI分：${escapeHtml(aiScore)}</p>
+      <p class="translation-attempt-meta">时间：${escapeHtml(formatDateTime(row.created_at))} · 智能评分：${escapeHtml(aiScore)}</p>
       <p class="translation-attempt-snippet">${escapeHtml(summary)}</p>
       <p class="translation-attempt-meta">老师评语：${escapeHtml(teacherComment)}</p>
     `;
@@ -4041,7 +4041,7 @@ function renderTeacherTranslationList() {
         <span class="status-chip ${review ? "status-passed" : "status-pending"}">${review ? "已复核" : "待复核"}</span>
       </div>
       <p class="translation-attempt-meta">${escapeHtml(title)}</p>
-      <p class="translation-attempt-meta">提交：${escapeHtml(formatDateTime(row.created_at))} · AI分：${escapeHtml(aiScore)}</p>
+      <p class="translation-attempt-meta">提交：${escapeHtml(formatDateTime(row.created_at))} · 智能评分：${escapeHtml(aiScore)}</p>
       <p class="translation-attempt-snippet">${escapeHtml(summary)}</p>
       <button class="btn btn-ghost btn-small" type="button" data-translation-attempt-id="${row.id}">选中并复核</button>
     `;
@@ -4065,7 +4065,7 @@ function selectTeacherTranslationAttempt(attemptId) {
   const aiScore = row.ai_score == null ? "-" : Number(row.ai_score).toFixed(1);
   const summary = extractTranslationFeedbackSummary(row.ai_feedback);
   ui["translation-review-target"].textContent =
-    `当前复核: ${displayName(row.student_id)} · ${title} · AI分 ${aiScore}\n` +
+    `当前复核: ${displayName(row.student_id)} · ${title} · 智能评分 ${aiScore}\n` +
     `译文摘要: ${summary}`;
   ui["translation-review-score"].value = review?.score ?? (row.ai_score == null ? 80 : Math.round(Number(row.ai_score)));
   ui["translation-review-comment"].value = review?.comment ?? "";
@@ -4114,13 +4114,13 @@ async function saveTeacherTranslationReview() {
       await loadMyTranslationAttempts();
     }
   }).catch((error) => {
-    showAlert(`保存翻译复核失败: ${error.message}`, "error", 6200, true);
+    showAlert(`保存翻译复核失败：${error.message}`, "error", 6200, true);
   });
 }
 
 function extractTranslationFeedbackSummary(aiFeedback) {
   if (!aiFeedback) {
-    return "暂无 AI 总评。";
+    return "暂无智能总评。";
   }
   if (typeof aiFeedback === "string") {
     return aiFeedback.slice(0, 180);
@@ -4290,12 +4290,12 @@ function appendStudyImageFiles(picked) {
 
   for (const file of picked) {
     if (!file.type.startsWith("image/")) {
-      showAlert(`已跳过非图片: ${file.name}`, "error");
+      showAlert(`已跳过非图片：${file.name}`, "error");
       continue;
     }
 
     if (file.size > MAX_RAW_IMAGE_SIZE) {
-      showAlert(`图片过大（>${Math.floor(MAX_RAW_IMAGE_SIZE / 1024 / 1024)}MB）: ${file.name}`, "error");
+      showAlert(`图片过大（>${Math.floor(MAX_RAW_IMAGE_SIZE / 1024 / 1024)}MB）：${file.name}`, "error");
       continue;
     }
 
@@ -4671,7 +4671,7 @@ async function loadCurrentSubmissionImages() {
     .maybeSingle();
 
   if (error) {
-    showAlert(`读取已上传图片失败: ${error.message}`, "error");
+    showAlert(`读取已上传图片失败：${error.message}`, "error");
     return;
   }
 
@@ -4750,7 +4750,7 @@ async function saveSubmission() {
         meta: `失败原因：${reason}`,
         status: "error",
       });
-      throw new Error(`图片上传失败: ${reason}`);
+      throw new Error(`图片上传失败：${reason}`);
     }
 
     const finalImageUrls = [...existingImages.map((x) => x.url), ...uploadResult.urls];
@@ -4778,7 +4778,7 @@ async function saveSubmission() {
       if (uniquePaths.length > 0) {
         const { error: removeErr } = await supabase.storage.from(SUBMISSION_BUCKET).remove(uniquePaths);
         if (removeErr) {
-          showAlert(`提交成功，但旧图删除失败: ${removeErr.message}`, "error", 5200);
+          showAlert(`提交成功，但旧图删除失败：${removeErr.message}`, "error", 5200);
         }
       }
     }
@@ -5000,7 +5000,7 @@ async function updateSubmissionReviewStatusWithVerification(submissionId, status
           .select("id,review_status")
           .maybeSingle(),
         22000,
-        "Update submission status timed out"
+        "更新作业状态超时"
       ),
     {
       retries: UPSERT_MAX_RETRY,
@@ -5029,7 +5029,7 @@ async function verifySubmissionStatus(submissionId, status) {
         .eq("id", submissionId)
         .maybeSingle(),
       12000,
-      "Verify submission status timed out"
+      "校验作业状态超时"
     ).catch((queryError) => ({ data: null, error: queryError }));
 
     if (!error && data?.id === submissionId && data?.review_status === status) {
@@ -5062,7 +5062,7 @@ async function saveAnnotationRecordWithVerification(payload, options = {}) {
               .select("*")
               .maybeSingle(),
         22000,
-        isEdit ? "Update annotation record timed out" : "Insert annotation record timed out"
+        isEdit ? "更新批注记录超时" : "写入批注记录超时"
       ),
     {
       retries: UPSERT_MAX_RETRY,
@@ -5092,7 +5092,7 @@ async function verifyAnnotationRecord(payload, options = {}) {
           .eq("id", options.annotationId)
           .maybeSingle(),
         12000,
-        "Verify annotation record timed out"
+        "校验批注记录超时"
       ).catch((queryError) => ({ data: null, error: queryError }));
 
       if (!error && annotationMatchesPayload(data, payload, options)) {
@@ -5109,7 +5109,7 @@ async function verifyAnnotationRecord(payload, options = {}) {
           .order("created_at", { ascending: false })
           .limit(3),
         12000,
-        "Verify annotation record timed out"
+        "校验批注记录超时"
       ).catch((queryError) => ({ data: [], error: queryError }));
 
       if (!error) {
@@ -5422,17 +5422,17 @@ async function uploadFileWithRetry(path, file, context) {
   if (lower.includes("payload too large") || lower.includes("entity too large") || lower.includes("413")) {
     message = `${message}（单图仍过大，建议再裁剪或降低清晰度后重试）`;
   }
-  throw new Error(`${fileLabelForUser(file.name)}: ${message}`);
+  throw new Error(`${fileLabelForUser(file.name)}：${message}`);
 }
 
 async function prepareImageForUpload(file) {
   if (!file.type.startsWith("image/")) {
-    throw new Error(`不是图片文件: ${file.name}`);
+    throw new Error(`不是图片文件：${file.name}`);
   }
 
   if (file.type === "image/gif") {
     if (file.size > TARGET_UPLOAD_SIZE) {
-      throw new Error(`GIF 体积过大，请换小图: ${file.name}`);
+      throw new Error(`动图体积过大，请换小图：${file.name}`);
     }
     return file;
   }
@@ -5451,7 +5451,7 @@ async function prepareImageForUpload(file) {
     : Math.min(TARGET_UPLOAD_SIZE, Math.max(300 * 1024, Math.floor(file.size * 0.8)));
   const compressed = await compressImageToTarget(file, targetBytes);
   if (compressed.size > MAX_POST_COMPRESS_SIZE) {
-    throw new Error(`压缩后仍过大: ${fileLabelForUser(file.name)}`);
+    throw new Error(`压缩后仍过大：${fileLabelForUser(file.name)}`);
   }
 
   return compressed;
@@ -5597,7 +5597,7 @@ async function loadStudentData() {
     .limit(60);
 
   if (submissionsResp.error) {
-    showAlert(`读取提交失败: ${submissionsResp.error.message}`, "error");
+    showAlert(`读取提交失败：${submissionsResp.error.message}`, "error");
     return;
   }
 
@@ -5636,7 +5636,7 @@ async function loadReviewMap(submissionIds) {
     .in("submission_id", submissionIds);
 
   if (error) {
-    showAlert(`读取批改失败: ${error.message}`, "error");
+    showAlert(`读取批改失败：${error.message}`, "error");
     return map;
   }
 
@@ -5660,7 +5660,7 @@ async function loadAnnotationMap(submissionIds) {
     .order("created_at", { ascending: false });
 
   if (error) {
-    showAlert(`读取图片批注失败: ${error.message}`, "error");
+    showAlert(`读取图片批注失败：${error.message}`, "error");
     return map;
   }
 
@@ -5713,7 +5713,7 @@ function renderStudentDatePicker() {
         iso === today ? "is-today" : "",
         count > 0 ? "has-record" : "",
       ].filter(Boolean).join(" ");
-      const monthDay = `${String(date.getMonth() + 1).padStart(2, "0")}/${String(date.getDate()).padStart(2, "0")}`;
+      const monthDay = `${date.getMonth() + 1}月${date.getDate()}日`;
       const meta = count > 0 ? `已交 ${count} 项` : "暂无记录";
       return `<button type="button" class="${classes}" data-study-quick-date="${iso}" title="切换到 ${iso}">
         <span class="date-chip-weekday">${formatWeekdayShort(date)}</span>
@@ -5798,17 +5798,17 @@ function getSubmissionImageIndex(submissionId, sourceImageUrl) {
   return row.image_urls.findIndex((url) => url === sourceImageUrl);
 }
 
-function describeSubmissionSourceImage(submissionId, sourceImageUrl, fallback = "Image") {
+function describeSubmissionSourceImage(submissionId, sourceImageUrl, fallback = "图片") {
   const index = getSubmissionImageIndex(submissionId, sourceImageUrl);
   if (index >= 0) {
-    return `Image ${index + 1}`;
+    return `第${index + 1}张图片`;
   }
   return fallback;
 }
 
 function buildSourcePreviewTitle(submissionId, sourceImageUrl) {
   const row = findSubmissionRecord(submissionId);
-  const sourceLabel = describeSubmissionSourceImage(submissionId, sourceImageUrl, "Image");
+  const sourceLabel = describeSubmissionSourceImage(submissionId, sourceImageUrl, "图片");
   if (!row) {
     return `原图预览 · ${sourceLabel}`;
   }
@@ -5817,7 +5817,7 @@ function buildSourcePreviewTitle(submissionId, sourceImageUrl) {
 
 function buildAnnotationContextText(submissionId, sourceImageUrl) {
   const row = findSubmissionRecord(submissionId);
-  const sourceLabel = describeSubmissionSourceImage(submissionId, sourceImageUrl, "Image");
+  const sourceLabel = describeSubmissionSourceImage(submissionId, sourceImageUrl, "图片");
   if (!row) {
     return sourceLabel;
   }
@@ -5870,7 +5870,7 @@ function isTodayDate(value) {
   return String(value || "") === toIsoDate(new Date());
 }
 
-function renderTodayBadge(value, label = "Today") {
+function renderTodayBadge(value, label = "今日") {
   if (!isTodayDate(value)) {
     return "";
   }
@@ -5888,9 +5888,9 @@ function buildReviewSelectionStatsMarkup(item) {
   const pills = [
     `<span class="teacher-review-pill teacher-review-pill-strong">${escapeHtml(displayName(item.student_id))}</span>`,
     `<span class="teacher-review-pill">${escapeHtml(MODULE_LABELS[item.module] ?? item.module)}</span>`,
-    `<span class="teacher-review-pill">Images ${escapeHtml(String(coverage.totalImages))}</span>`,
-    `<span class="teacher-review-pill ${coverage.state === "full" ? "is-good" : coverage.state === "none" ? "is-warn" : "is-mid"}">Annotated ${escapeHtml(String(coverage.annotatedSources))}/${escapeHtml(String(coverage.totalImages))}</span>`,
-    `<span class="teacher-review-pill">Marks ${escapeHtml(String(coverage.totalAnnotations))}</span>`,
+    `<span class="teacher-review-pill">图片 ${escapeHtml(String(coverage.totalImages))} 张</span>`,
+    `<span class="teacher-review-pill ${coverage.state === "full" ? "is-good" : coverage.state === "none" ? "is-warn" : "is-mid"}">已批注 ${escapeHtml(String(coverage.annotatedSources))}/${escapeHtml(String(coverage.totalImages))}</span>`,
+    `<span class="teacher-review-pill">批注 ${escapeHtml(String(coverage.totalAnnotations))} 条</span>`,
     `<span class="status-chip ${statusClass(status)}">${escapeHtml(STATUS_LABELS[status] ?? status)}</span>`,
   ];
 
@@ -5951,9 +5951,9 @@ function buildTeacherReviewPreviewMarkup(item) {
         <span class="teacher-review-copy-pill">图片 ${escapeHtml(String(imageCount))} 张</span>
       </div>
       <div class="teacher-review-copy-grid">
-        ${buildTeacherPreviewBlock("核心内容", "MAIN TEXT", item.content, "学生这次主要通过图片提交，文字区没有补充内容。")}
-        ${buildTeacherPreviewBlock("词句总结", "VOCAB / PATTERNS", item.word_summary, "学生这次没有填写词句总结。")}
-        ${buildTeacherPreviewBlock("错因复盘", "MISTAKE NOTES", item.mistake_summary, "学生这次没有填写错因复盘。")}
+        ${buildTeacherPreviewBlock("核心内容", "本次正文", item.content, "学生这次主要通过图片提交，文字区没有补充内容。")}
+        ${buildTeacherPreviewBlock("词句总结", "词句积累", item.word_summary, "学生这次没有填写词句总结。")}
+        ${buildTeacherPreviewBlock("错因复盘", "问题归纳", item.mistake_summary, "学生这次没有填写错因复盘。")}
       </div>
     </div>
   `;
@@ -5985,39 +5985,39 @@ function buildStudentHistoryCard(row, options = {}) {
   const annotations = myAnnotationMap.get(row.id) ?? [];
   const status = review?.status ?? row.review_status ?? "pending";
   const hasReview = Boolean(review) || annotations.length > 0;
-  const scoreText = review?.score == null ? "Pending" : `${review.score}`;
+  const scoreText = review?.score == null ? "未评分" : `${review.score} 分`;
   const createdAt = formatDateTime(row.created_at);
-  const reviewedAt = review ? formatDateTime(review.updated_at || review.created_at) : "Waiting for teacher review";
-  const comment = review?.comment || (hasReview ? "Processed, comment is empty for now." : "Teacher review details will appear here later.");
-  const submissionExcerpt = summarizeText(row.content, hasReview ? 78 : 96) || "This entry was mostly image-based.";
+  const reviewedAt = review ? formatDateTime(review.updated_at || review.created_at) : "老师尚未处理";
+  const comment = review?.comment || (hasReview ? "老师已处理，暂未填写评语。" : "老师批改后会在这里显示详情。");
+  const submissionExcerpt = summarizeText(row.content, hasReview ? 78 : 96) || "这次主要通过图片提交，文字区暂未补充。";
   const summaryGrid = buildStudentSummaryGrid(row);
   const firstImage = row.image_urls?.[0];
   const firstAnnot = annotations[0]?.annotated_image_url;
   const previewBase = `${row.study_date} · ${MODULE_LABELS[row.module] ?? row.module}`;
   const todayBadge = renderTodayBadge(row.study_date);
   const actions = [
-    buildReviewActionButton("open-detail", hasReview ? "Open Review" : "Open Work", row.id, {}, hasReview ? "btn btn-primary btn-small" : "btn btn-ghost btn-small"),
+    buildReviewActionButton("open-detail", hasReview ? "查看批改" : "查看作业", row.id, {}, hasReview ? "btn btn-primary btn-small" : "btn btn-ghost btn-small"),
     firstAnnot
       ? buildReviewActionButton(
           "preview-annot",
-          "Marked Image",
+          "查看批注图",
           row.id,
           {
             "data-source-url": encodeURIComponent(firstAnnot),
-            "data-preview-title": `Teacher Markup · ${previewBase}` ,
-            "data-preview-tip": "This is the teacher-marked image.",
+            "data-preview-title": `老师批注图 · ${previewBase}`,
+            "data-preview-tip": "这是老师批注后的图片。",
           }
         )
       : "",
     firstImage
       ? buildReviewActionButton(
           "preview-origin",
-          "Original",
+          "查看原图",
           row.id,
           {
             "data-source-url": encodeURIComponent(firstImage),
-            "data-preview-title": `Original Image · ${previewBase}` ,
-            "data-preview-tip": "This is the original submission image.",
+            "data-preview-title": `原始图片 · ${previewBase}`,
+            "data-preview-tip": "这是学生提交的原图。",
           }
         )
       : "",
@@ -6027,26 +6027,26 @@ function buildStudentHistoryCard(row, options = {}) {
     <article class="history-card ${hasReview ? "reviewed" : "pending"}${options.active ? " active" : ""}${isTodayDate(row.study_date) ? " is-today" : ""}" data-history-row-id="${escapeAttr(row.id)}">
       <div class="history-card-head">
         <div>
-          <p class="history-card-kicker">${hasReview ? "Teacher Reviewed" : "Waiting for Review"}</p>
+          <p class="history-card-kicker">${hasReview ? "已完成批改" : "等待批改"}</p>
           <div class="history-card-title-row">
             <h3 class="history-card-title">${escapeHtml(row.study_date)} · ${escapeHtml(MODULE_LABELS[row.module] ?? row.module)}</h3>
             ${todayBadge}
           </div>
-          <p class="history-card-submeta">Submitted ${escapeHtml(createdAt)} · ${hasReview ? `Teacher updated ${escapeHtml(reviewedAt)}` : "Teacher has not handled it yet"}</p>
+          <p class="history-card-submeta">提交于 ${escapeHtml(createdAt)} · ${hasReview ? `老师更新于 ${escapeHtml(reviewedAt)}` : "老师还没处理"}</p>
         </div>
         <span class="status-chip ${statusClass(status)}">${escapeHtml(STATUS_LABELS[status] ?? status)}</span>
       </div>
       <div class="history-card-stats">
-        <span class="history-stat-pill">Score ${escapeHtml(scoreText)}</span>
-        <span class="history-stat-pill">Images ${(row.image_urls ?? []).length}</span>
-        <span class="history-stat-pill">Marks ${annotations.length}</span>
+        <span class="history-stat-pill">分数 ${escapeHtml(scoreText)}</span>
+        <span class="history-stat-pill">图片 ${(row.image_urls ?? []).length} 张</span>
+        <span class="history-stat-pill">批注 ${annotations.length} 条</span>
       </div>
       <div>
-        <p class="history-card-section-label">Teacher Comment</p>
+        <p class="history-card-section-label">老师评语</p>
         <blockquote class="history-card-quote">${escapeHtml(comment)}</blockquote>
       </div>
       ${summaryGrid || ""}
-      <p class="history-card-submission">Submission summary: ${escapeHtml(submissionExcerpt)}</p>
+      <p class="history-card-submission">提交摘要：${escapeHtml(submissionExcerpt)}</p>
       <div class="history-card-actions">${actions}</div>
     </article>
   `;
@@ -6057,36 +6057,36 @@ function buildStudentSyncCard(row) {
   const annotations = myAnnotationMap.get(row.id) ?? [];
   const status = review?.status ?? row.review_status ?? "pending";
   const hasReview = Boolean(review) || annotations.length > 0;
-  const comment = review?.comment || (hasReview ? "Processed, comment is empty for now." : "Teacher updates will sync here later.");
-  const scoreText = review?.score == null ? "Pending" : `${review.score}`;
-  const syncTime = review ? formatDateTime(review.updated_at || review.created_at) : "Waiting for teacher review";
+  const comment = review?.comment || (hasReview ? "老师已处理，暂未填写评语。" : "老师保存后会同步到这里。");
+  const scoreText = review?.score == null ? "未评分" : `${review.score} 分`;
+  const syncTime = review ? formatDateTime(review.updated_at || review.created_at) : "待老师处理";
   const firstImage = row.image_urls?.[0];
   const firstAnnot = annotations[0]?.annotated_image_url;
   const previewBase = `${row.study_date} · ${MODULE_LABELS[row.module] ?? row.module}`;
   const todayBadge = renderTodayBadge(row.study_date);
   const actions = [
-    buildReviewActionButton("open-detail", hasReview ? "Open Review" : "Open Work", row.id, {}, hasReview ? "btn btn-primary btn-small" : "btn btn-ghost btn-small"),
+    buildReviewActionButton("open-detail", hasReview ? "查看批改" : "查看作业", row.id, {}, hasReview ? "btn btn-primary btn-small" : "btn btn-ghost btn-small"),
     firstAnnot
       ? buildReviewActionButton(
           "preview-annot",
-          "Marked Image",
+          "查看批注图",
           row.id,
           {
             "data-source-url": encodeURIComponent(firstAnnot),
-            "data-preview-title": `Teacher Markup · ${previewBase}` ,
-            "data-preview-tip": "This is the teacher-marked image.",
+            "data-preview-title": `老师批注图 · ${previewBase}`,
+            "data-preview-tip": "这是老师批注后的图片。",
           }
         )
       : "",
     firstImage
       ? buildReviewActionButton(
           "preview-origin",
-          "Original",
+          "查看原图",
           row.id,
           {
             "data-source-url": encodeURIComponent(firstImage),
-            "data-preview-title": `Original Image · ${previewBase}` ,
-            "data-preview-tip": "This is the original submission image.",
+            "data-preview-title": `原始图片 · ${previewBase}`,
+            "data-preview-tip": "这是学生提交的原图。",
           }
         )
       : "",
@@ -6100,16 +6100,16 @@ function buildStudentSyncCard(row) {
             <strong class="sync-card-title">${escapeHtml(row.study_date)} · ${escapeHtml(MODULE_LABELS[row.module] ?? row.module)}</strong>
             ${todayBadge}
           </div>
-          <p class="sync-card-meta">Teacher updated: ${escapeHtml(syncTime)}</p>
+          <p class="sync-card-meta">老师更新于：${escapeHtml(syncTime)}</p>
         </div>
         <span class="status-chip ${statusClass(status)}">${escapeHtml(STATUS_LABELS[status] ?? status)}</span>
       </div>
       <div class="sync-card-pills">
-        <span class="history-stat-pill">Score ${escapeHtml(scoreText)}</span>
-        <span class="history-stat-pill">Images ${(row.image_urls ?? []).length}</span>
-        <span class="history-stat-pill">Marks ${annotations.length}</span>
+        <span class="history-stat-pill">分数 ${escapeHtml(scoreText)}</span>
+        <span class="history-stat-pill">图片 ${(row.image_urls ?? []).length} 张</span>
+        <span class="history-stat-pill">批注 ${annotations.length} 条</span>
       </div>
-      <p class="sync-card-comment">${escapeHtml(summarizeText(comment, 88) || "Teacher updates will show here.")}</p>
+      <p class="sync-card-comment">${escapeHtml(summarizeText(comment, 88) || "老师更新后会显示在这里。")}</p>
       <div class="sync-card-actions">${actions}</div>
     </article>
   `;
@@ -6410,7 +6410,7 @@ async function loadTeacherData(keepSelection = false) {
 
   const { data, error } = await query;
   if (error) {
-    showAlert(`读取提交列表失败: ${error.message}`, "error");
+    showAlert(`读取提交列表失败：${error.message}`, "error");
     return;
   }
 
@@ -6486,17 +6486,17 @@ function renderTeacherSubmissionList() {
 
       const coverage = getAnnotationCoverage(row.id, row.image_urls ?? []);
       const imgCount = coverage.totalImages;
-      const snippet = summarizeText(row.content, 200) || "No text content.";
+      const snippet = summarizeText(row.content, 200) || "文字区暂未填写。";
       const coverageText = imgCount === 0
-        ? "No image"
+        ? "无图片"
         : coverage.annotatedSources === 0
-        ? "Not annotated"
+        ? "待批注"
         : coverage.annotatedSources === imgCount
-        ? `Annotated ${coverage.annotatedSources}/${imgCount}`
-        : `Partial ${coverage.annotatedSources}/${imgCount}`;
+        ? `已批注 ${coverage.annotatedSources}/${imgCount}`
+        : `部分批注 ${coverage.annotatedSources}/${imgCount}`;
       const coverageTone = coverage.state === "full" ? "is-full" : coverage.state === "none" ? "is-none" : "is-partial";
       const deleteBtn = isAdminUser()
-        ? `<button class="btn btn-danger btn-small" type="button" data-delete-submission-id="${row.id}" title="Delete this submission">Delete</button>`
+        ? `<button class="btn btn-danger btn-small" type="button" data-delete-submission-id="${row.id}" title="删除这条作业">删除</button>`
         : "";
 
       fold.innerHTML = `
@@ -6504,7 +6504,7 @@ function renderTeacherSubmissionList() {
           <div class="submission-fold-main">
             <span><strong>${escapeHtml(displayName(row.student_id))}</strong> · ${MODULE_LABELS[row.module] ?? row.module}</span>
             <div class="submission-fold-pills">
-              <span class="submission-mini-pill">Images ${imgCount}</span>
+              <span class="submission-mini-pill">图片 ${imgCount} 张</span>
               <span class="submission-mini-pill ${coverageTone}">${escapeHtml(coverageText)}</span>
               ${renderTodayBadge(row.study_date)}
             </div>
@@ -6512,11 +6512,11 @@ function renderTeacherSubmissionList() {
           <span class="status-chip ${statusClass(row.review_status)}">${STATUS_LABELS[row.review_status] ?? row.review_status}</span>
         </summary>
         <div class="submission-fold-body">
-          <p class="submission-meta">${imgCount > 0 ? `Annotated sources ${coverage.annotatedSources}/${imgCount}` : "No image to annotate"} · Mark files ${coverage.totalAnnotations}</p>
+          <p class="submission-meta">${imgCount > 0 ? `已批注图片 ${coverage.annotatedSources}/${imgCount}` : "暂无图片可批注"} · 批注记录 ${coverage.totalAnnotations} 条</p>
           <p class="submission-content">${escapeHtml(snippet)}</p>
           ${renderImageThumbs(row.image_urls ?? [], true)}
           <div class="inline-actions">
-            <button class="btn btn-ghost" type="button" data-review-id="${row.id}" title="Open this submission in the workbench">Open</button>
+            <button class="btn btn-ghost" type="button" data-review-id="${row.id}" title="在批改台中打开这条作业">进入批改</button>
             ${deleteBtn}
           </div>
         </div>
@@ -6570,7 +6570,7 @@ function renderTeacherSavedReviewList() {
     const submission = row.submission;
     const savedTime = formatDateTime(review.updated_at || review.created_at);
     const status = review.status || submission.review_status || "pending";
-    const score = Number.isFinite(Number(review.score)) ? Number(review.score) : "-";
+    const score = Number.isFinite(Number(review.score)) ? `${Number(review.score)} 分` : "未评分";
     const snippet = String(review.comment || "").trim().slice(0, 120);
     const isToday = isTodayDate(submission.study_date);
 
@@ -6586,17 +6586,17 @@ function renderTeacherSavedReviewList() {
       <div class="translation-attempt-head">
         <div>
           <strong>${escapeHtml(displayName(submission.student_id))}</strong>
-          <p class="translation-attempt-meta">${escapeHtml(submission.study_date)} · ${escapeHtml(MODULE_LABELS[submission.module] ?? submission.module)} · Score ${escapeHtml(String(score))}</p>
+          <p class="translation-attempt-meta">${escapeHtml(submission.study_date)} · ${escapeHtml(MODULE_LABELS[submission.module] ?? submission.module)} · 分数 ${escapeHtml(String(score))}</p>
         </div>
         <div class="inline-actions">
           ${renderTodayBadge(submission.study_date)}
           <span class="status-chip ${statusClass(status)}">${STATUS_LABELS[status] ?? status}</span>
         </div>
       </div>
-      <p class="translation-attempt-snippet">${escapeHtml(snippet || "(No comment)")}</p>
+      <p class="translation-attempt-snippet">${escapeHtml(snippet || "老师暂未填写评语。")}</p>
       <div class="inline-actions">
-        <span class="muted">Saved at: ${escapeHtml(savedTime)}</span>
-        <button class="btn btn-ghost btn-small" type="button" data-saved-review-id="${submission.id}" title="Return to this saved review">Open</button>
+        <span class="muted">保存于：${escapeHtml(savedTime)}</span>
+        <button class="btn btn-ghost btn-small" type="button" data-saved-review-id="${submission.id}" title="回到这条已保存批改">打开</button>
       </div>
     `;
     holder.appendChild(item);
@@ -6647,7 +6647,7 @@ async function selectSubmissionForReview(submissionId, keepStatus = false) {
     .maybeSingle();
 
   if (error) {
-    showAlert(`Failed to load review history: ${error.message}`, "error");
+    showAlert(`读取批改记录失败：${error.message}`, "error");
     restoreReviewDraftForSelection();
     return;
   }
@@ -6678,10 +6678,10 @@ function renderReviewImageActions(urls, submissionId) {
       const safe = escapeAttr(url);
       const encoded = encodeURIComponent(url);
       const related = sourceMap.get(url) ?? [];
-      const label = `Image ${index + 1}`;
-      const statusLabel = related.length ? `已批注 ${related.length}` : "Pending";
+      const label = `第${index + 1}张图片`;
+      const statusLabel = related.length ? `已批注 ${related.length}` : "待批注";
       const noteText = related.length
-        ? summarizeText(related.map((item) => item.note).filter(Boolean).join("; "), 48) || "Already marked. You can continue editing."
+        ? summarizeText(related.map((item) => item.note).filter(Boolean).join("; "), 48) || "这张图已经批过了，可以继续补充批注。"
         : "这张图还没有批注，可以直接进入批注工作台。";
       return `<article class="review-source-card ${related.length ? "is-annotated" : "is-pending"}">
         <div class="review-source-media">
@@ -6702,8 +6702,8 @@ function renderReviewImageActions(urls, submissionId) {
               data-open-preview="1"
               data-submission-id="${submissionId}"
               data-source-url="${encoded}"
-              title="仅查看原图大图"
-            >Preview</button>
+              title="只看原图大图"
+            >看大图</button>
             <button
               type="button"
               class="btn btn-ghost btn-small annot-btn"
@@ -6711,7 +6711,7 @@ function renderReviewImageActions(urls, submissionId) {
               data-submission-id="${submissionId}"
               data-source-url="${encoded}"
               title="进入图片批注工作台"
-            >${related.length ? "Annotate More" : "Annotate"}</button>
+            >${related.length ? "继续批注" : "去批注"}</button>
           </div>
         </div>
       </article>`;
@@ -6738,7 +6738,7 @@ function clearReviewEditor() {
   selectedSubmissionId = null;
   ui["review-target"].textContent = "当前还没有选中作业";
   ui["review-selection-stats"].innerHTML = `<span class="teacher-review-empty-pill">先在左侧选择一条作业</span>`;
-  ui["review-images"].innerHTML = renderReviewPlaceholder("Choose a submission to see image status here.");
+  ui["review-images"].innerHTML = renderReviewPlaceholder("先选中一条作业，再查看图片状态。");
   ui["review-annotations"].innerHTML = renderReviewPlaceholder("已保存的批注图会显示在这里。");
   if (ui["review-preview"]) {
     ui["review-preview"].innerHTML = renderReviewPlaceholder("选中一条提交记录后，这里会显示完整文字内容和总结。");
@@ -6829,7 +6829,7 @@ async function saveReview() {
       true
     );
   }).catch((error) => {
-    showAlert(`批改保存失败: ${error.message}`, "error", 6500, true);
+    showAlert(`批改保存失败：${error.message}`, "error", 6500, true);
   });
 }
 
@@ -6858,7 +6858,7 @@ async function deleteSubmissionAsAdmin(submissionId) {
       const uniquePaths = [...new Set(paths)];
       const { error: removeErr } = await supabase.storage.from(SUBMISSION_BUCKET).remove(uniquePaths);
       if (removeErr) {
-        showAlert(`图片清理失败（已继续删除记录）: ${removeErr.message}`, "error", 5200, true);
+        showAlert(`图片清理失败（已继续删除记录）：${removeErr.message}`, "error", 5200, true);
       }
     }
 
@@ -6881,7 +6881,7 @@ async function deleteSubmissionAsAdmin(submissionId) {
     showAlert("提交记录已删除。", "info", 3200, true);
     await loadTeacherData();
   }).catch((error) => {
-    showAlert(`删除提交记录失败: ${error.message}`, "error", 6500, true);
+    showAlert(`删除提交记录失败：${error.message}`, "error", 6500, true);
   });
 }
 
@@ -6913,7 +6913,7 @@ async function saveStudentReflection() {
     showAlert("复盘提交成功。", "info");
     await loadStudentReflections();
   }).catch((error) => {
-    showAlert(`复盘提交失败: ${error.message}`, "error");
+    showAlert(`复盘提交失败：${error.message}`, "error");
   });
 }
 
@@ -6927,7 +6927,7 @@ async function loadStudentReflections() {
     .limit(45);
 
   if (error) {
-    showAlert(`读取复盘失败: ${error.message}`, "error");
+    showAlert(`读取复盘失败：${error.message}`, "error");
     return;
   }
 
@@ -6981,7 +6981,7 @@ async function loadTeacherReflections() {
 
   const { data, error } = await query;
   if (error) {
-    showAlert(`读取复盘列表失败: ${error.message}`, "error");
+    showAlert(`读取复盘列表失败：${error.message}`, "error");
     return;
   }
 
@@ -7013,7 +7013,7 @@ async function loadReflectionCommentMap(reflectionIds) {
     .in("reflection_id", reflectionIds);
 
   if (error) {
-    showAlert(`读取复盘批注失败: ${error.message}`, "error");
+    showAlert(`读取复盘批注失败：${error.message}`, "error");
     return map;
   }
 
@@ -7041,7 +7041,7 @@ function renderTeacherReflectionList() {
       card.classList.add("active");
     }
 
-    const snippet = summarizeText(row.content, 180) || "No reflection content.";
+    const snippet = summarizeText(row.content, 180) || "复盘内容暂未填写。";
     card.innerHTML = `
       <div class="submission-head">
         <strong>${escapeHtml(displayName(row.student_id))}</strong>
@@ -7067,7 +7067,7 @@ function selectTeacherReflection(reflectionId) {
   }
 
   const comment = reflectionCommentMap.get(reflectionId);
-  ui["reflection-target"].textContent = `当前批注: ${displayName(row.student_id)} · ${row.reflection_date}`;
+  ui["reflection-target"].textContent = `当前批注：${displayName(row.student_id)} · ${row.reflection_date}`;
   ui["reflection-comment"].value = comment?.comment ?? "";
 }
 
@@ -7104,7 +7104,7 @@ async function saveReflectionComment() {
     showAlert("复盘批注保存成功。", "info", 3000, true);
     await loadTeacherReflections();
   }).catch((error) => {
-    showAlert(`保存复盘批注失败: ${error.message}`, "error", 6200, true);
+    showAlert(`保存复盘批注失败：${error.message}`, "error", 6200, true);
   });
 }
 
@@ -7142,7 +7142,7 @@ async function openAnnotationModal(submissionId, sourceImageUrl, editOptions = n
     const scale = Math.min(1, maxW / image.width, maxH / image.height);
     const width = Math.max(1, Math.floor(image.width * scale));
     const height = Math.max(1, Math.floor(image.height * scale));
-    const sourceLabel = describeSubmissionSourceImage(submissionId, sourceImageUrl, "Image");
+    const sourceLabel = describeSubmissionSourceImage(submissionId, sourceImageUrl, "图片");
 
     canvas.width = width;
     canvas.height = height;
@@ -7160,15 +7160,15 @@ async function openAnnotationModal(submissionId, sourceImageUrl, editOptions = n
 
     ui["annot-note"].value = isEdit ? String(editOptions.note || "") : "";
     ui["annot-context"].textContent = buildAnnotationContextText(submissionId, sourceImageUrl);
-    ui["annot-modal-title"].textContent = isEdit ? `Annotate · ${sourceLabel} · Edit` : `Annotate · ${sourceLabel}`;
+    ui["annot-modal-title"].textContent = isEdit ? `编辑批注 · ${sourceLabel}` : `图片批注 · ${sourceLabel}`;
     ui["annot-modal-tip"].textContent = isEdit
-      ? "Edit mode overwrites the current annotation and keeps you in the same workbench item."
-      : "Draw and save here. After saving, you stay on the same selected submission.";
-    ui["annot-save-btn"].textContent = isEdit ? "Update" : "Save";
-    ui["annot-save-btn"].title = isEdit ? "Overwrite this annotation" : "Save this annotation";
+      ? "更新后会覆盖当前批注，并继续停留在这条作业。"
+      : "直接在这里圈画并保存，保存后仍会停留在当前作业。";
+    ui["annot-save-btn"].textContent = isEdit ? "更新批注" : "保存批注";
+    ui["annot-save-btn"].title = isEdit ? "覆盖当前批注" : "保存这张批注图";
     ui["annot-modal"].classList.remove("hidden");
   } catch (error) {
-    showAlert(`Failed to open annotator: ${error.message}`, "error");
+    showAlert(`打开批注台失败：${error.message}`, "error");
   }
 }
 
@@ -7181,11 +7181,11 @@ function closeAnnotationModal() {
   annotState.drawing = false;
   annotState.moved = false;
   annotState.history = [];
-  ui["annot-context"].textContent = "No image locked";
-  ui["annot-modal-title"].textContent = "Image Annotation";
-  ui["annot-modal-tip"].textContent = "Draw and save here. After saving, you stay on the same selected submission.";
-  ui["annot-save-btn"].textContent = "Save";
-  ui["annot-save-btn"].title = "Save this annotation";
+  ui["annot-context"].textContent = "还没有锁定图片";
+  ui["annot-modal-title"].textContent = "图片批注";
+  ui["annot-modal-tip"].textContent = "直接在这里圈画并保存，保存后仍会停留在当前作业。";
+  ui["annot-save-btn"].textContent = "保存批注";
+  ui["annot-save-btn"].title = "保存这张批注图";
   ui["annot-modal"].classList.add("hidden");
 }
 
@@ -7390,11 +7390,11 @@ async function restoreCanvasSnapshot(dataUrl) {
 
 async function saveAnnotationImage() {
   if (!annotState.open || !annotState.submissionId || !annotState.sourceImageUrl) {
-    showAlert("There is no image ready to save.", "error", 4600, true);
+    showAlert("当前没有可保存的图片。", "error", 4600, true);
     return;
   }
 
-  await withButtonBusy(ui["annot-save-btn"], "Saving...", async () => {
+  await withButtonBusy(ui["annot-save-btn"], "保存中...", async () => {
     const canvas = ui["annot-canvas"];
     const submissionId = annotState.submissionId;
     const sourceImageUrl = annotState.sourceImageUrl;
@@ -7412,7 +7412,7 @@ async function saveAnnotationImage() {
     }
 
     if (!blob || blob.size <= 0) {
-      throw new Error("Failed to create the annotated image.");
+      throw new Error("生成批注图片失败。");
     }
 
     const stamp = Date.now();
@@ -7476,7 +7476,7 @@ async function saveAnnotationImage() {
 
     void loadTeacherData(true);
   }).catch((error) => {
-    showAlert(`Failed to save annotation: ${error.message}`, "error", 6500, true);
+    showAlert(`保存批注失败：${error.message}`, "error", 6500, true);
   });
 }
 
@@ -7834,7 +7834,7 @@ function getMonthRange(date) {
 
 function formatMonthLabel(date) {
   const raw = startOfMonth(date);
-  return `${raw.getFullYear()}-${String(raw.getMonth() + 1).padStart(2, "0")}`;
+  return `${raw.getFullYear()} 年 ${raw.getMonth() + 1} 月`;
 }
 
 function buildCalendarCells(date) {
@@ -8075,21 +8075,21 @@ function showAlert(message, type = "info", duration = 4600, popup = false) {
     msg.includes("Could not find the table 'public.translation_attempts'") ||
     msg.includes("Could not find the table 'public.translation_reviews'")
   ) {
-    msg = "数据库缺少新表（daily_reflections / reflection_comments / image_annotations / calendar_marks / translation_prompts / translation_attempts / translation_reviews）。请去 Supabase SQL Editor 重新执行最新 schema.sql。";
+    msg = "数据库缺少新表（daily_reflections / reflection_comments / image_annotations / calendar_marks / translation_prompts / translation_attempts / translation_reviews）。请前往数据库后台的 SQL 编辑器重新执行最新数据库脚本。";
   } else if (
     msg.includes("function public.set_profile_label") ||
     msg.includes("set_profile_label(")
   ) {
-    msg = "数据库缺少 set_profile_label 函数。请去 Supabase SQL Editor 重新执行最新 schema.sql。";
+    msg = "数据库缺少 set_profile_label 函数。请前往数据库后台的 SQL 编辑器重新执行最新数据库脚本。";
   } else if (
     msg.includes("recipient_id") ||
     msg.includes("event_type") ||
     msg.includes("read_at") ||
     msg.includes("link_page")
   ) {
-    msg = "数据库里的 messages 表还是旧结构。请去 Supabase SQL Editor 重新执行最新 schema.sql。";
+    msg = "数据库里的 messages 表还是旧结构。请前往数据库后台的 SQL 编辑器重新执行最新数据库脚本。";
   } else if (msg.includes("Failed to fetch")) {
-    msg = "网络请求失败：可能是 API 地址错误、网络不可达或被浏览器跨域策略拦截。";
+    msg = "网络请求失败：可能是接口地址错误、网络不可达，或被浏览器跨域策略拦截。";
   }
 
   const variant = type === "error" ? "error" : "info";

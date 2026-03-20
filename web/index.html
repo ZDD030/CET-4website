@@ -3,10 +3,10 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>CET-4 翻身计划台</title>
+  <title>四级提分工作台</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=IBM+Plex+Mono:wght@400;500&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500&family=Noto+Sans+SC:wght@400;500;700;900&family=Noto+Serif+SC:wght@600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="./styles.css" />
   <script src="./config.js"></script>
 </head>
@@ -33,9 +33,9 @@
   <main class="shell">
     <header class="hero">
       <div>
-        <p class="eyebrow">LONG DISTANCE ENGLISH COACHING</p>
-        <h1>CET-4 翻身计划台</h1>
-        <p class="subtitle">每日提交 · 老师批改 · 每日复盘 · AI作文</p>
+        <p class="eyebrow">英语提分陪练系统</p>
+        <h1>四级提分工作台</h1>
+        <p class="subtitle">每日打卡 · 老师批改 · 复盘跟进 · 智能助练</p>
       </div>
       <div id="session-badge" class="session-badge offline">未登录</div>
     </header>
@@ -44,10 +44,10 @@
 
     <section id="auth-panel" class="panel auth-panel">
       <h2>账号登录</h2>
-      <p class="muted">先注册两个账号：你（老师）和对象（学生）。</p>
+      <p class="muted">先准备两个账号：老师端和学生端。</p>
       <div class="field-row">
         <label for="email">邮箱</label>
-        <input id="email" type="email" placeholder="name@example.com" autocomplete="email" />
+        <input id="email" type="email" placeholder="请输入注册邮箱" autocomplete="email" />
       </div>
       <div class="field-row">
         <label for="password">密码</label>
@@ -101,8 +101,8 @@
           <button type="button" class="tab-btn" data-page="student-home">作业提交</button>
           <button type="button" class="tab-btn" data-page="student-history">提交记录</button>
           <button type="button" class="tab-btn" data-page="student-reflection">每日复盘</button>
-          <button type="button" class="tab-btn" data-page="student-translation">翻译AI批改</button>
-          <button type="button" class="tab-btn" data-page="student-essay">作文AI批改</button>
+          <button type="button" class="tab-btn" data-page="student-translation">翻译智能批改</button>
+          <button type="button" class="tab-btn" data-page="student-essay">作文智能批改</button>
         </div>
         <div id="teammate-nav" class="tab-nav hidden">
           <button type="button" class="tab-btn" data-page="teammate-guide">新手引导</button>
@@ -110,15 +110,15 @@
           <button type="button" class="tab-btn" data-page="teammate-history">提交记录</button>
           <button type="button" class="tab-btn" data-page="teammate-review">互改批改</button>
           <button type="button" class="tab-btn" data-page="teammate-reflection">每日复盘</button>
-          <button type="button" class="tab-btn" data-page="teammate-translation">翻译AI批改</button>
-          <button type="button" class="tab-btn" data-page="teammate-essay">作文AI批改</button>
+          <button type="button" class="tab-btn" data-page="teammate-translation">翻译智能批改</button>
+          <button type="button" class="tab-btn" data-page="teammate-essay">作文智能批改</button>
         </div>
         <div id="teacher-nav" class="tab-nav hidden">
           <button type="button" class="tab-btn" data-page="teacher-guide">新手引导</button>
           <button type="button" class="tab-btn" data-page="teacher-review">作业批改</button>
           <button type="button" class="tab-btn" data-page="teacher-reflection">复盘批注</button>
-          <button type="button" class="tab-btn" data-page="teacher-translation">翻译AI助手</button>
-          <button type="button" class="tab-btn" data-page="teacher-essay">作文AI助手</button>
+          <button type="button" class="tab-btn" data-page="teacher-translation">翻译智能助手</button>
+          <button type="button" class="tab-btn" data-page="teacher-essay">作文智能助手</button>
         </div>
       </section>
 
@@ -145,8 +145,8 @@
             <p>老师在“作业批改”里逐条评分和评语；在“每日复盘”里给复盘批注，学生端可实时看到。</p>
           </article>
           <article class="guide-card">
-            <h3>4. AI 作文</h3>
-            <p>可直接粘贴作文或上传手写照片。先“识别图片作文”，再“AI 批改作文”，还能继续追问聊天。</p>
+            <h3>4. 智能作文</h3>
+            <p>可直接粘贴作文或上传手写照片。先“识别图片作文”，再“智能批改作文”，还能继续追问聊天。</p>
           </article>
         </div>
 
@@ -561,28 +561,28 @@
       </section>
 
       <section id="essay-panel" class="panel hidden">
-        <h2>作文 AI 批改</h2>
-        <p class="muted">支持一键批改 + 追问聊天。接口采用 OpenAI 兼容 `chat/completions`。</p>
+        <h2>作文智能批改</h2>
+        <p class="muted">支持一键批改和继续追问。接口采用兼容主流对话补全接口的格式。</p>
 
         <details class="panel-soft" open>
-          <summary>API 配置</summary>
+          <summary>接口配置</summary>
           <div class="stack panel-inner">
             <div class="grid-2">
               <div class="field-row">
-                <label for="ai-endpoint">API Endpoint</label>
+                <label for="ai-endpoint">接口地址</label>
                 <input id="ai-endpoint" type="text" placeholder="https://api.openai.com/v1/chat/completions" />
               </div>
               <div class="field-row">
-                <label for="ai-model">Model</label>
+                <label for="ai-model">批改模型</label>
                 <input id="ai-model" type="text" placeholder="gpt-4o-mini" />
               </div>
             </div>
             <div class="field-row">
-              <label for="ai-vision-model">Vision Model（图片识别）</label>
+              <label for="ai-vision-model">识图模型</label>
               <input id="ai-vision-model" type="text" placeholder="例如：PaddlePaddle/PaddleOCR-VL-1.5" />
             </div>
             <div class="field-row">
-              <label for="ai-key">API Key</label>
+              <label for="ai-key">接口密钥</label>
               <input id="ai-key" type="password" placeholder="sk-..." />
             </div>
             <div class="inline-actions">
@@ -594,7 +594,7 @@
 
         <div class="field-row">
           <label for="essay-topic">作文题目</label>
-          <input id="essay-topic" type="text" maxlength="300" placeholder="例如：The Role of Perseverance" />
+          <input id="essay-topic" type="text" maxlength="300" placeholder="例如：坚持的力量" />
         </div>
         <div class="field-row">
           <label for="essay-goal">目标（可选）</label>
@@ -618,7 +618,7 @@
           </div>
         <div class="inline-actions">
           <button id="essay-ocr-btn" class="btn btn-ghost" type="button">先识别图片作文</button>
-          <button id="essay-review-btn" class="btn btn-primary" type="button">AI 批改作文</button>
+          <button id="essay-review-btn" class="btn btn-primary" type="button">智能批改作文</button>
           <button id="essay-clear-btn" class="btn btn-ghost" type="button">清空作文</button>
         </div>
         <div id="essay-result" class="essay-result muted">暂无批改结果。</div>
@@ -634,8 +634,8 @@
       </section>
 
       <section id="translation-panel" class="panel hidden">
-        <h2>翻译 AI 对照批改</h2>
-        <p class="muted">支持真题对照批改 + 手写拍照识别。建议先识别后人工确认，再提交批改。默认复用“作文 AI 批改”里的同一套 API 配置。</p>
+        <h2>翻译智能对照批改</h2>
+        <p class="muted">支持真题对照批改和手写拍照识别。建议先识别、再人工确认，最后提交批改。默认复用“作文智能批改”里的同一套接口配置。</p>
 
         <div id="translation-student" class="stack hidden">
           <details class="panel-soft" open>
@@ -697,7 +697,7 @@
           </div>
           <div class="inline-actions">
             <button id="translation-ocr-btn" class="btn btn-ghost" type="button">识别手写译文</button>
-            <button id="translation-review-btn" class="btn btn-primary" type="button">AI 对照批改</button>
+            <button id="translation-review-btn" class="btn btn-primary" type="button">智能对照批改</button>
             <button id="translation-clear-btn" class="btn btn-ghost" type="button">清空本次</button>
           </div>
           <div id="translation-result" class="essay-result muted">暂无翻译批改结果。</div>
@@ -847,7 +847,7 @@
 
     document.addEventListener("DOMContentLoaded", function () {
       if (window.location && window.location.protocol === "file:") {
-        showBootstrapFallback("Open this page via http://127.0.0.1:5173 instead of file:///.");
+        showBootstrapFallback("请通过 http://127.0.0.1:5173 打开页面，不要直接使用 file:///。");
       }
 
       var guard = function (event) {
@@ -855,7 +855,7 @@
           return;
         }
         event.preventDefault();
-        showBootstrapFallback("Main script is not ready. Refresh the page and check network/CDN access.");
+        showBootstrapFallback("主脚本还没准备好，请刷新页面，并检查网络或 CDN 是否可用。");
       };
 
       var signInBtn = document.getElementById("sign-in-btn");
@@ -870,7 +870,7 @@
 
       window.setTimeout(function () {
         if (!window.__cet4_app_interactive) {
-          showBootstrapFallback("Main script did not finish starting. Refresh the page and check browser console/network.");
+          showBootstrapFallback("主脚本启动超时，请刷新页面，并检查浏览器控制台或网络连接。");
         }
       }, 4000);
     });
