@@ -2177,20 +2177,25 @@ function renderCalendarGrid(holder, monthDate, marks, countMap, options = {}) {
         filterable && selectedDate === cell.iso ? "is-filtered" : "",
       ].filter(Boolean).join(" ");
       const markHtml = kind === "none"
-        ? `<span class="calendar-mark"></span>`
+        ? `<span class="calendar-mark is-empty"></span>`
         : `<span class="calendar-mark kind-${kind}" title="${CALENDAR_MARK_LABELS[kind] ?? kind}"></span>`;
-      const countHtml = count > 0 ? `<span class="calendar-count-badge">${count}</span>` : "";
+      const countHtml = count > 0 ? `<span class="calendar-count-badge" aria-label="当天提交数">${count}</span>` : "";
       const todayHtml = cell.iso === today ? `<span class="calendar-today-pill">今日</span>` : "";
+      const submissionText = count > 0
+        ? editable ? "已交" : "已提交"
+        : editable ? "未交" : "未提交";
       const inner = `
-        <span class="calendar-cell-head">
+        <span class="calendar-cell-top">
           <span class="calendar-cell-day-wrap">
             <span class="calendar-cell-day">${cell.day}</span>
             ${todayHtml}
           </span>
-          <span class="calendar-cell-submissions">${count > 0 ? `${count} 项提交` : "未提交"}</span>
+          ${countHtml}
         </span>
-        ${markHtml}
-        ${countHtml}
+        <span class="calendar-cell-bottom">
+          ${markHtml}
+          <span class="calendar-cell-note ${count > 0 ? "has-count" : "is-empty"}">${submissionText}</span>
+        </span>
       `;
       if (editable) {
         return `<button class="${classes}" type="button" data-calendar-date="${cell.iso}" title="切换老师标记">${inner}</button>`;

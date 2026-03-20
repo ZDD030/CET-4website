@@ -3477,3 +3477,343 @@ textarea:focus {
     bottom: 5.2rem;
   }
 }
+
+
+/* 2026 Calendar Refinement */
+.calendar-grid-student,
+.calendar-grid-teacher {
+  align-items: stretch;
+}
+
+.calendar-cell-top,
+.calendar-cell-bottom {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.calendar-cell-top {
+  align-items: flex-start;
+}
+
+.calendar-cell-bottom {
+  align-items: flex-end;
+  margin-top: auto;
+}
+
+.calendar-cell-note {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  min-height: 1.9em;
+  max-width: 5.2rem;
+  font-size: 0.72rem;
+  line-height: 1.25;
+  color: #61706c;
+  text-align: right;
+  white-space: normal;
+}
+
+.calendar-cell-note.is-empty {
+  color: rgba(97, 112, 108, 0.78);
+}
+
+.calendar-cell-note.has-count {
+  font-weight: 700;
+  color: #3e625b;
+}
+
+.calendar-count-badge {
+  position: static;
+  flex-shrink: 0;
+  min-width: 1.6rem;
+  height: 1.55rem;
+  padding: 0 0.42rem;
+  border-radius: 999px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.36);
+}
+
+.calendar-cell-day-wrap {
+  display: grid;
+  justify-items: start;
+  gap: 0.26rem;
+}
+
+.calendar-today-pill {
+  min-height: 18px;
+  padding: 0 0.42rem;
+  font-size: 0.62rem;
+}
+
+.calendar-mark {
+  margin-top: 0;
+  flex-shrink: 0;
+}
+
+.history-calendar-card {
+  padding: 0.88rem;
+}
+
+.history-calendar-head {
+  gap: 0.85rem;
+  align-items: center;
+}
+
+.history-month-stats {
+  min-width: min(300px, 100%);
+  gap: 0.48rem;
+}
+
+.history-calendar-stat {
+  padding: 0.56rem 0.68rem;
+  border-radius: 16px;
+}
+
+.history-calendar-stat strong {
+  font-size: 1.02rem;
+}
+
+.history-calendar-stat span {
+  font-size: 0.74rem;
+}
+
+.history-calendar-shell {
+  margin-top: 0.72rem;
+  padding: 0.78rem;
+  border-radius: 20px;
+}
+
+.history-calendar-legend {
+  margin-top: 0.72rem;
+}
+
+.history-calendar-footnote {
+  margin-top: 0.72rem;
+  font-size: 0.82rem;
+}
+
+.history-calendar-shell .calendar-grid {
+  margin-top: 0.72rem;
+  gap: 0.54rem;
+}
+
+.history-calendar-shell .calendar-grid-student .calendar-cell {
+  min-height: 84px;
+  padding: 0.62rem 0.62rem 0.56rem;
+  border-radius: 18px;
+}
+
+.history-calendar-shell .calendar-grid-student .calendar-cell-note {
+  max-width: 4.8rem;
+  font-size: 0.68rem;
+}
+
+.teacher-review-workbench {
+  grid-template-columns: minmax(290px, 348px) minmax(0, 1fr);
+  gap: 0.95rem;
+}
+
+.teacher-review-sidebar {
+  position: sticky;
+  top: 1rem;
+  max-height: calc(100vh - 1.4rem);
+  overflow: auto;
+  padding-right: 0.16rem;
+  align-content: start;
+}
+
+.teacher-review-sidebar::-webkit-scrollbar {
+  width: 8px;
+}
+
+.teacher-review-sidebar-card,
+.teacher-calendar-card {
+  padding: 0.82rem;
+}
+
+.teacher-review-list {
+  max-height: 320px;
+}
+
+.teacher-saved-review-list {
+  max-height: 190px;
+}
+
+.teacher-calendar-card .grid-2 {
+  grid-template-columns: 1fr;
+  gap: 0.58rem;
+}
+
+.teacher-calendar-card .field-row {
+  margin: 0;
+}
+
+.teacher-calendar-card .calendar-toolbar.compact {
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.58rem;
+  padding: 0.45rem 0.54rem;
+}
+
+.teacher-calendar-card .calendar-toolbar.compact .inline-actions {
+  flex-wrap: nowrap;
+  gap: 0.28rem;
+}
+
+.teacher-calendar-card .calendar-legend {
+  gap: 0.42rem 0.65rem;
+  margin: 0.62rem 0 0.48rem;
+}
+
+.teacher-calendar-card .calendar-legend-item {
+  font-size: 0.74rem;
+}
+
+.teacher-calendar-card > .muted:last-child {
+  margin-top: 0.55rem;
+  font-size: 0.8rem;
+  line-height: 1.55;
+}
+
+.calendar-grid-teacher {
+  gap: 0.34rem;
+}
+
+.calendar-grid-teacher .calendar-weekday {
+  font-size: 0.66rem;
+  padding: 0.06rem;
+  letter-spacing: 0;
+}
+
+.calendar-grid-teacher .calendar-cell {
+  min-height: 64px;
+  padding: 0.48rem 0.4rem 0.42rem;
+  border-radius: 16px;
+  gap: 0.32rem;
+}
+
+.calendar-grid-teacher .calendar-cell-day {
+  font-size: 0.88rem;
+}
+
+.calendar-grid-teacher .calendar-cell-day-wrap {
+  gap: 0.18rem;
+}
+
+.calendar-grid-teacher .calendar-today-pill {
+  font-size: 0.55rem;
+  padding: 0 0.34rem;
+  min-height: 16px;
+}
+
+.calendar-grid-teacher .calendar-count-badge {
+  min-width: 19px;
+  height: 19px;
+  padding: 0 0.24rem;
+  font-size: 0.64rem;
+}
+
+.calendar-grid-teacher .calendar-mark {
+  width: 22px;
+  height: 22px;
+}
+
+.calendar-grid-teacher .calendar-mark.kind-done::after {
+  width: 8px;
+  height: 8px;
+}
+
+.calendar-grid-teacher .calendar-mark.kind-missed::before,
+.calendar-grid-teacher .calendar-mark.kind-missed::after {
+  width: 10px;
+}
+
+.calendar-grid-teacher .calendar-cell-note {
+  max-width: 2.9rem;
+  font-size: 0.6rem;
+  line-height: 1.18;
+}
+
+.calendar-grid-teacher .calendar-cell.is-empty {
+  min-height: 64px;
+}
+
+.calendar-grid-teacher .calendar-cell.is-today {
+  box-shadow: inset 0 0 0 1px rgba(214, 59, 42, 0.16), 0 8px 16px rgba(214, 59, 42, 0.08);
+}
+
+.teacher-review-stage-grid {
+  gap: 0.72rem;
+}
+
+.teacher-review-stage-panel {
+  min-height: 236px;
+}
+
+.teacher-review-placeholder {
+  min-height: 110px;
+}
+
+@media (max-width: 1180px) {
+  .teacher-review-sidebar {
+    position: static;
+    max-height: none;
+    overflow: visible;
+    padding-right: 0;
+  }
+
+  .teacher-review-workbench {
+    grid-template-columns: 1fr;
+  }
+
+  .teacher-calendar-card .grid-2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 820px) {
+  .history-calendar-head {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .history-month-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    min-width: 0;
+    width: 100%;
+  }
+
+  .history-calendar-shell .calendar-grid-student .calendar-cell {
+    min-height: 76px;
+    padding: 0.54rem 0.5rem;
+  }
+
+  .history-calendar-shell .calendar-grid-student .calendar-cell-note {
+    max-width: 100%;
+    font-size: 0.62rem;
+  }
+
+  .calendar-grid-teacher .calendar-cell {
+    min-height: 58px;
+    padding: 0.4rem 0.34rem;
+  }
+
+  .calendar-grid-teacher .calendar-cell-note {
+    max-width: 2.4rem;
+    font-size: 0.56rem;
+  }
+}
+
+@media (max-width: 640px) {
+  .teacher-calendar-card .grid-2 {
+    grid-template-columns: 1fr;
+  }
+
+  .calendar-grid-student .calendar-cell {
+    min-height: 72px;
+  }
+
+  .calendar-cell-note {
+    font-size: 0.6rem;
+  }
+}
