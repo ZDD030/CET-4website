@@ -2732,3 +2732,319 @@ th {
     border-radius: 11px;
   }
 }
+
+/* History redesign */
+.history-hero {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.history-dashboard {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(320px, 0.78fr);
+  gap: 1rem;
+  align-items: start;
+}
+
+.history-calendar-card,
+.history-records-card {
+  border: 1px solid #ddc8b2;
+  border-radius: 24px;
+  background:
+    radial-gradient(circle at top right, rgba(242, 92, 43, 0.12), transparent 32%),
+    radial-gradient(circle at left bottom, rgba(31, 154, 138, 0.08), transparent 24%),
+    linear-gradient(180deg, rgba(255, 252, 247, 0.96), rgba(247, 255, 252, 0.92));
+  box-shadow: 0 20px 38px rgba(59, 44, 31, 0.08);
+}
+
+.history-calendar-card {
+  padding: 1rem;
+}
+
+.history-calendar-head,
+.history-records-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+}
+
+.history-month-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.55rem;
+  min-width: min(320px, 100%);
+}
+
+.history-calendar-stat {
+  display: grid;
+  gap: 0.16rem;
+  padding: 0.65rem 0.75rem;
+  border-radius: 18px;
+  border: 1px solid rgba(221, 202, 181, 0.96);
+  background: rgba(255, 255, 255, 0.74);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.42);
+}
+
+.history-calendar-stat strong {
+  font-size: 1.16rem;
+  color: #1f4b44;
+}
+
+.history-calendar-stat span {
+  font-size: 0.78rem;
+  color: var(--ink-soft);
+}
+
+.history-calendar-shell {
+  margin-top: 0.85rem;
+  padding: 0.9rem;
+  border-radius: 22px;
+  border: 1px solid rgba(220, 201, 181, 0.92);
+  background: rgba(255, 255, 255, 0.7);
+  backdrop-filter: blur(6px);
+}
+
+.history-calendar-toolbar {
+  align-items: center;
+}
+
+.history-calendar-legend {
+  margin-top: 0.85rem;
+}
+
+.history-calendar-shell .calendar-grid {
+  margin-top: 0.85rem;
+}
+
+.history-calendar-shell .calendar-cell {
+  min-height: 84px;
+  border-radius: 18px;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.94), rgba(252, 248, 242, 0.9));
+  box-shadow: 0 12px 22px rgba(70, 40, 16, 0.05);
+}
+
+.history-calendar-shell .calendar-cell.is-filtered {
+  transform: translateY(-2px);
+}
+
+.history-calendar-footnote {
+  margin: 0.85rem 0 0;
+  line-height: 1.65;
+}
+
+.history-sync-aside {
+  position: sticky;
+  top: 1rem;
+  margin: 0;
+  padding: 1rem;
+  border-radius: 24px;
+}
+
+.history-sync-aside .history-sync-list {
+  grid-template-columns: 1fr;
+  max-height: min(62vh, 640px);
+  overflow: auto;
+  padding-right: 0.18rem;
+}
+
+.history-sync-aside .sync-card {
+  border-radius: 20px;
+}
+
+.history-records-card {
+  margin-top: 1rem;
+  padding: 1rem;
+}
+
+.history-records-head {
+  margin-bottom: 0.9rem;
+}
+
+.history-records-head .history-toolbar {
+  flex: 1 1 auto;
+  margin: 0;
+}
+
+.history-records-card .history-list {
+  display: grid;
+  gap: 0.85rem;
+}
+
+.history-floating-btn {
+  position: fixed;
+  right: 1rem;
+  bottom: 1rem;
+  z-index: 15;
+  min-width: 132px;
+  padding: 0.75rem 0.95rem;
+  border: 1px solid rgba(31, 154, 138, 0.28);
+  border-radius: 20px;
+  background:
+    linear-gradient(135deg, rgba(17, 120, 108, 0.96), rgba(13, 92, 82, 0.92));
+  color: #fff;
+  box-shadow: 0 16px 36px rgba(17, 86, 78, 0.28);
+  display: grid;
+  gap: 0.18rem;
+  text-align: left;
+}
+
+.history-floating-kicker {
+  font-size: 0.68rem;
+  letter-spacing: 0.12em;
+  font-family: "IBM Plex Mono", monospace;
+  opacity: 0.78;
+}
+
+#history-floating-label {
+  font-size: 0.96rem;
+}
+
+.history-floating-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 20px 38px rgba(17, 86, 78, 0.34);
+}
+
+/* Teacher preview */
+.teacher-review-preview-panel {
+  min-height: 0;
+}
+
+.teacher-review-text-preview {
+  max-height: min(42vh, 560px);
+  overflow: auto;
+  padding-right: 0.2rem;
+}
+
+.teacher-review-preview-shell {
+  display: grid;
+  gap: 0.8rem;
+}
+
+.teacher-review-copy-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.teacher-review-copy-pill {
+  display: inline-flex;
+  align-items: center;
+  min-height: 30px;
+  padding: 0.2rem 0.65rem;
+  border-radius: 999px;
+  border: 1px solid rgba(221, 202, 181, 0.96);
+  background: rgba(255, 255, 255, 0.8);
+  color: #4d3728;
+  font-size: 0.8rem;
+}
+
+.teacher-review-copy-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.teacher-review-copy-card {
+  display: grid;
+  gap: 0.55rem;
+  min-height: 0;
+  padding: 0.82rem;
+  border-radius: 18px;
+  border: 1px solid #decbb6;
+  background: rgba(255, 255, 255, 0.82);
+}
+
+.teacher-review-copy-card.is-empty {
+  background: linear-gradient(180deg, rgba(255, 250, 246, 0.92), rgba(248, 255, 252, 0.82));
+}
+
+.teacher-review-copy-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 0.6rem;
+}
+
+.teacher-review-copy-head h4 {
+  margin: 0.08rem 0 0;
+}
+
+.teacher-review-copy-kicker {
+  margin: 0;
+  font-size: 0.68rem;
+  letter-spacing: 0.08em;
+  font-family: "IBM Plex Mono", monospace;
+  color: var(--ink-soft);
+}
+
+.teacher-review-copy-count {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  padding: 0 0.56rem;
+  border-radius: 999px;
+  background: rgba(31, 154, 138, 0.1);
+  color: #0f7569;
+  font-size: 0.76rem;
+}
+
+.teacher-review-copy-body {
+  min-height: 140px;
+  max-height: 280px;
+  overflow: auto;
+  padding: 0.7rem 0.72rem;
+  border-radius: 16px;
+  background: linear-gradient(180deg, rgba(250, 248, 245, 0.96), rgba(255, 255, 255, 0.88));
+  color: #3c2b20;
+  line-height: 1.78;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+@media (max-width: 1180px) {
+  .history-dashboard {
+    grid-template-columns: 1fr;
+  }
+
+  .history-sync-aside {
+    position: static;
+  }
+
+  .teacher-review-copy-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 760px) {
+  .history-hero,
+  .history-calendar-head,
+  .history-records-head {
+    flex-direction: column;
+  }
+
+  .history-month-stats {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .history-records-head .history-toolbar {
+    width: 100%;
+  }
+
+  .history-floating-btn {
+    right: 0.7rem;
+    bottom: 5.4rem;
+    min-width: 118px;
+    padding: 0.64rem 0.8rem;
+    border-radius: 18px;
+  }
+
+  .teacher-review-copy-grid {
+    grid-template-columns: 1fr;
+  }
+}

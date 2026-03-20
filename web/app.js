@@ -115,6 +115,7 @@ const DRAFT_DB_NAME = "cet4-progress-draft-assets";
 const DRAFT_DB_VERSION = 1;
 const DRAFT_DB_STORE = "submissionDrafts";
 const MESSAGE_POLL_INTERVAL_MS = 28000;
+const AUTO_REVIEW_CALENDAR_NOTE = "__auto_review_passed__";
 const CALENDAR_MARK_ORDER = ["none", "ring", "done", "missed"];
 const CALENDAR_MARK_LABELS = {
   ring: "圈一下",
@@ -219,6 +220,7 @@ if (document.readyState === "loading") {
 
 async function init() {
   cacheUi();
+  enhanceUiLayout();
   bindGlobalErrorHandlers();
   bindEvents();
   window.__cet4_app_interactive = true;
@@ -493,6 +495,157 @@ function cacheUi() {
   }
 }
 
+function enhanceUiLayout() {
+  reorderTabButtons(ui["student-nav"], [
+    "student-guide",
+    "student-history",
+    "student-home",
+    "student-reflection",
+    "student-translation",
+    "student-essay",
+  ]);
+  reorderTabButtons(ui["teammate-nav"], [
+    "teammate-guide",
+    "teammate-history",
+    "teammate-home",
+    "teammate-review",
+    "teammate-reflection",
+    "teammate-translation",
+    "teammate-essay",
+  ]);
+  rebuildHistoryPanelLayout();
+  injectTeacherReviewPreviewPanel();
+}
+
+function reorderTabButtons(container, order = []) {
+  if (!container || !order.length) {
+    return;
+  }
+
+  const byPage = new Map(
+    [...container.querySelectorAll("button[data-page]")].map((button) => [button.dataset.page, button])
+  );
+
+  for (const page of order) {
+    const button = byPage.get(page);
+    if (button) {
+      container.appendChild(button);
+    }
+  }
+}
+
+function rebuildHistoryPanelLayout() {
+  const panel = ui["history-panel"];
+  if (!panel || panel.dataset.enhanced === "true") {
+    return;
+  }
+
+  const title = panel.querySelector("h2");
+  const intro = title?.nextElementSibling;
+  const toolbar = panel.querySelector(".history-toolbar");
+  const syncBoard = ui["history-sync-list"]?.closest(".history-sync-board");
+  const historyList = ui["history-list"];
+  const calendarShell = ui["student-calendar-grid"]?.closest(".calendar-shell");
+  const filterState = ui["history-filter-state"];
+
+  if (!title || !intro || !toolbar || !syncBoard || !historyList || !calendarShell || !filterState) {
+    return;
+  }
+
+  const hero = document.createElement("div");
+  hero.className = "history-hero";
+  const heroCopy = document.createElement("div");
+  heroCopy.append(title, intro);
+
+  const floatingBtn = document.createElement("button");
+  floatingBtn.id = "history-floating-btn";
+  floatingBtn.className = "history-floating-btn";
+  floatingBtn.type = "button";
+  floatingBtn.title = "快速回到月度打卡板";
+  floatingBtn.innerHTML = `
+    <span class="history-floating-kicker">MONTHLY</span>
+    <strong id="history-floating-label">本月打卡</strong>
+  `;
+  ui["history-floating-btn"] = floatingBtn;
+  ui["history-floating-label"] = floatingBtn.querySelector("#history-floating-label");
+  hero.append(heroCopy, floatingBtn);
+
+  const calendarCard = document.createElement("section");
+  calendarCard.id = "student-calendar-card";
+  calendarCard.className = "history-calendar-card";
+
+  const calendarHead = document.createElement("div");
+  calendarHead.className = "history-calendar-head";
+  const calendarLead = document.createElement("div");
+  calendarLead.innerHTML = `
+    <p class="teacher-review-kicker">MONTHLY CHECKBOARD</p>
+    <h3>我的月度打卡板</h3>
+  `;
+  calendarLead.appendChild(filterState);
+
+  const monthStats = document.createElement("div");
+  monthStats.id = "history-month-stats";
+  monthStats.className = "history-month-stats";
+  ui["history-month-stats"] = monthStats;
+  calendarHead.append(calendarLead, monthStats);
+
+  calendarShell.classList.add("history-calendar-shell");
+  calendarShell.querySelector(".calendar-toolbar")?.classList.add("history-calendar-toolbar");
+  calendarShell.querySelector(".calendar-legend")?.classList.add("history-calendar-legend");
+
+  const calendarFootnote = document.createElement("p");
+  calendarFootnote.className = "muted history-calendar-footnote";
+  calendarFootnote.textContent = "老师批改通过后会自动同步到这里；如果老师手动圈点或改成待补交，也会继续保留。";
+  calendarCard.append(calendarHead, calendarShell, calendarFootnote);
+  ui["student-calendar-card"] = calendarCard;
+
+  syncBoard.classList.add("history-sync-aside");
+  const dashboard = document.createElement("div");
+  dashboard.className = "history-dashboard";
+  dashboard.append(calendarCard, syncBoard);
+
+  const recordsCard = document.createElement("section");
+  recordsCard.className = "history-records-card";
+  const recordsHead = document.createElement("div");
+  recordsHead.className = "history-records-head";
+  const recordsCopy = document.createElement("div");
+  recordsCopy.innerHTML = `
+    <h3>作业记录</h3>
+    <p class="muted">按模块和日期筛选历史提交；点上面的月历某一天，也会直接同步过滤。</p>
+  `;
+  recordsHead.append(recordsCopy, toolbar);
+  recordsCard.append(recordsHead, historyList);
+
+  panel.innerHTML = "";
+  panel.append(hero, dashboard, recordsCard);
+  panel.dataset.enhanced = "true";
+}
+
+function injectTeacherReviewPreviewPanel() {
+  const focusCard = ui["review-images"]?.closest(".teacher-review-focus-card");
+  const stageGrid = focusCard?.querySelector(".teacher-review-stage-grid");
+  if (!focusCard || !stageGrid || focusCard.querySelector("#review-preview")) {
+    return;
+  }
+
+  const previewPanel = document.createElement("section");
+  previewPanel.className = "teacher-review-stage-panel teacher-review-preview-panel";
+  previewPanel.innerHTML = `
+    <div class="teacher-review-section-title">
+      <div>
+        <p class="teacher-review-kicker">文字预览</p>
+        <h4>完整作业内容</h4>
+      </div>
+      <span class="muted">这里会显示学生填写的核心内容、词句总结和错因复盘，长文本可直接滚动查看。</span>
+    </div>
+    <div id="review-preview" class="teacher-review-text-preview">
+      <div class="teacher-review-placeholder">选中一条提交记录后，这里会显示完整文字内容和总结。</div>
+    </div>
+  `;
+
+  focusCard.insertBefore(previewPanel, stageGrid);
+  ui["review-preview"] = previewPanel.querySelector("#review-preview");
+}
 function bindEvents() {
   ui["sign-in-btn"].addEventListener("click", () => void signIn());
   ui["sign-up-btn"].addEventListener("click", () => void signUp());
@@ -793,6 +946,9 @@ function bindEvents() {
   ui["history-sync-list"].addEventListener("click", handleStudentReviewActionClick);
   ui["student-review-body"].addEventListener("click", handleStudentReviewActionClick);
   ui["student-review-close-btn"].addEventListener("click", closeStudentReviewModal);
+  ui["history-floating-btn"]?.addEventListener("click", () => {
+    ui["student-calendar-card"]?.scrollIntoView({ behavior: "smooth", block: "start" });
+  });
   ui["student-calendar-grid"].addEventListener("click", (event) => {
     const cell = event.target.closest("button[data-history-date]");
     if (!cell) {
@@ -1025,15 +1181,15 @@ function getAllowedPages(role) {
   if (role === "teammate") {
     return [
       "teammate-guide",
-      "teammate-home",
       "teammate-history",
+      "teammate-home",
       "teammate-review",
       "teammate-reflection",
       "teammate-translation",
       "teammate-essay",
     ];
   }
-  return ["student-guide", "student-home", "student-history", "student-reflection", "student-translation", "student-essay"];
+  return ["student-guide", "student-history", "student-home", "student-reflection", "student-translation", "student-essay"];
 }
 
 function getDefaultPage(role) {
@@ -1041,9 +1197,9 @@ function getDefaultPage(role) {
     return "teacher-review";
   }
   if (role === "teammate") {
-    return "teammate-home";
+    return "teammate-history";
   }
-  return "student-home";
+  return "student-history";
 }
 
 function showPage(requestedPage) {
@@ -1839,6 +1995,124 @@ async function loadCalendarDataForStudent(studentId, monthDate) {
   };
 }
 
+function renderHistoryCalendarSummary() {
+  const stats = ui["history-month-stats"];
+  const floatingLabel = ui["history-floating-label"];
+  const monthStart = startOfMonth(studentCalendarCursor);
+  const monthLabel = `${monthStart.getMonth() + 1}月打卡`;
+  if (floatingLabel) {
+    floatingLabel.textContent = monthLabel;
+  }
+  if (!stats) {
+    return;
+  }
+
+  const totalModules = [...studentCalendarSubmissionCounts.values()].reduce((sum, count) => sum + count, 0);
+  const activeDays = studentCalendarSubmissionCounts.size;
+  const markCounts = {
+    done: 0,
+    ring: 0,
+    missed: 0,
+  };
+
+  for (const row of studentCalendarMarks) {
+    const kind = normalizeCalendarMarkKind(row?.kind);
+    if (kind !== "none") {
+      markCounts[kind] = (markCounts[kind] || 0) + 1;
+    }
+  }
+
+  stats.innerHTML = [
+    `<span class="history-calendar-stat"><strong>${totalModules}</strong><span>本月提交</span></span>`,
+    `<span class="history-calendar-stat"><strong>${activeDays}</strong><span>学习天数</span></span>`,
+    `<span class="history-calendar-stat"><strong>${markCounts.done}</strong><span>已完成</span></span>`,
+    `<span class="history-calendar-stat"><strong>${markCounts.ring + markCounts.missed}</strong><span>老师追踪</span></span>`,
+  ].join("");
+}
+
+function isAutoReviewCalendarMark(row) {
+  return Boolean(row) && row.kind === "done" && String(row.note || "") === AUTO_REVIEW_CALENDAR_NOTE;
+}
+
+function isSameCalendarMonth(dateLike, cursor) {
+  return formatMonthLabel(dateLike) === formatMonthLabel(cursor);
+}
+
+function refreshCalendarViewsForStudent(studentId, markDate) {
+  if (!studentId || !markDate) {
+    return;
+  }
+
+  if (ui["calendar-student"]?.value === studentId && isSameCalendarMonth(markDate, teacherCalendarCursor)) {
+    void loadTeacherCalendarData();
+  }
+
+  if (currentSession?.user?.id === studentId && isSameCalendarMonth(markDate, studentCalendarCursor)) {
+    void loadStudentCalendarData();
+  }
+}
+
+async function syncCalendarMarkWithReview(submission, status) {
+  if (!submission || !calendarFeatureReady) {
+    return { warning: false };
+  }
+
+  const studentId = submission.student_id;
+  const markDate = submission.study_date;
+  const { data: existing, error: fetchError } = await supabase
+    .from("calendar_marks")
+    .select("*")
+    .eq("student_id", studentId)
+    .eq("mark_date", markDate)
+    .maybeSingle();
+
+  if (fetchError) {
+    if (isCalendarSchemaError(fetchError)) {
+      calendarFeatureReady = false;
+      return { warning: false };
+    }
+    return { warning: true };
+  }
+
+  if (status === "passed") {
+    if (existing && !isAutoReviewCalendarMark(existing)) {
+      refreshCalendarViewsForStudent(studentId, markDate);
+      return { warning: false };
+    }
+
+    const payload = {
+      student_id: studentId,
+      mark_date: markDate,
+      kind: "done",
+      note: AUTO_REVIEW_CALENDAR_NOTE,
+      marked_by: currentSession.user.id,
+    };
+    const { error: upsertError } = await supabase
+      .from("calendar_marks")
+      .upsert(payload, { onConflict: "student_id,mark_date" });
+
+    if (upsertError) {
+      return { warning: true };
+    }
+
+    refreshCalendarViewsForStudent(studentId, markDate);
+    return { warning: false };
+  }
+
+  if (existing?.id && isAutoReviewCalendarMark(existing)) {
+    const { error: deleteError } = await supabase
+      .from("calendar_marks")
+      .delete()
+      .eq("id", existing.id);
+
+    if (deleteError) {
+      return { warning: true };
+    }
+  }
+
+  refreshCalendarViewsForStudent(studentId, markDate);
+  return { warning: false };
+}
 function renderStudentCalendar() {
   ui["student-calendar-label"].textContent = formatMonthLabel(studentCalendarCursor);
   renderCalendarGrid(
@@ -1851,6 +2125,7 @@ function renderStudentCalendar() {
       selectedDate: historyDateFilter,
     }
   );
+  renderHistoryCalendarSummary();
 }
 
 function renderTeacherCalendar() {
@@ -1961,6 +2236,7 @@ async function cycleTeacherCalendarMark(markDate) {
       mark_date: markDate,
       kind: nextKind,
       marked_by: currentSession.user.id,
+      note: "",
     };
     const { data, error } = await supabase
       .from("calendar_marks")
@@ -5643,6 +5919,45 @@ function buildReviewActionButton(action, label, submissionId, extraAttrs = {}, c
   return `<button type="button" class="${escapeAttr(className)}" data-review-action="${escapeAttr(action)}" data-submission-id="${escapeAttr(submissionId)}"${attrText}>${escapeHtml(label)}</button>`;
 }
 
+function buildTeacherPreviewBlock(title, kicker, content, emptyText) {
+  const value = String(content || "").trim();
+  const charCount = value.length;
+  return `
+    <article class="teacher-review-copy-card${value ? "" : " is-empty"}">
+      <div class="teacher-review-copy-head">
+        <div>
+          <p class="teacher-review-copy-kicker">${escapeHtml(kicker)}</p>
+          <h4>${escapeHtml(title)}</h4>
+        </div>
+        <span class="teacher-review-copy-count">${charCount ? `${charCount}字` : "未填写"}</span>
+      </div>
+      <div class="teacher-review-copy-body">${escapeHtml(value || emptyText)}</div>
+    </article>
+  `;
+}
+
+function buildTeacherReviewPreviewMarkup(item) {
+  if (!item) {
+    return renderReviewPlaceholder("选中一条提交记录后，这里会显示完整文字内容和总结。");
+  }
+
+  const imageCount = Array.isArray(item.image_urls) ? item.image_urls.length : 0;
+  return `
+    <div class="teacher-review-preview-shell">
+      <div class="teacher-review-copy-summary">
+        <span class="teacher-review-copy-pill">${escapeHtml(displayName(item.student_id))}</span>
+        <span class="teacher-review-copy-pill">${escapeHtml(item.study_date)}</span>
+        <span class="teacher-review-copy-pill">${escapeHtml(MODULE_LABELS[item.module] ?? item.module)}</span>
+        <span class="teacher-review-copy-pill">图片 ${escapeHtml(String(imageCount))} 张</span>
+      </div>
+      <div class="teacher-review-copy-grid">
+        ${buildTeacherPreviewBlock("核心内容", "MAIN TEXT", item.content, "学生这次主要通过图片提交，文字区没有补充内容。")}
+        ${buildTeacherPreviewBlock("词句总结", "VOCAB / PATTERNS", item.word_summary, "学生这次没有填写词句总结。")}
+        ${buildTeacherPreviewBlock("错因复盘", "MISTAKE NOTES", item.mistake_summary, "学生这次没有填写错因复盘。")}
+      </div>
+    </div>
+  `;
+}
 function buildStudentSummaryGrid(row) {
   const items = [];
   if (row.word_summary) {
@@ -6303,6 +6618,9 @@ async function selectSubmissionForReview(submissionId, keepStatus = false) {
   ui["review-selection-stats"].innerHTML = buildReviewSelectionStatsMarkup(item);
   ui["review-images"].innerHTML = renderReviewImageActions(item.image_urls ?? [], submissionId);
   renderReviewAnnotations(submissionId);
+  if (ui["review-preview"]) {
+    ui["review-preview"].innerHTML = buildTeacherReviewPreviewMarkup(item);
+  }
 
   if (!keepStatus) {
     ui["review-status"].value = item.review_status ?? "pending";
@@ -6422,6 +6740,9 @@ function clearReviewEditor() {
   ui["review-selection-stats"].innerHTML = `<span class="teacher-review-empty-pill">先在左侧选择一条作业</span>`;
   ui["review-images"].innerHTML = renderReviewPlaceholder("Choose a submission to see image status here.");
   ui["review-annotations"].innerHTML = renderReviewPlaceholder("已保存的批注图会显示在这里。");
+  if (ui["review-preview"]) {
+    ui["review-preview"].innerHTML = renderReviewPlaceholder("选中一条提交记录后，这里会显示完整文字内容和总结。");
+  }
   ui["review-status"].value = "pending";
   ui["review-score"].value = 80;
   ui["review-comment"].value = "";
@@ -6469,6 +6790,8 @@ async function saveReview() {
       throw statusResult.error;
     }
 
+    const submissionRow = submissionCache.find((item) => item.id === selectedSubmissionId);
+    const calendarSyncResult = await syncCalendarMarkWithReview(submissionRow, status);
     const idx = submissionCache.findIndex((item) => item.id === selectedSubmissionId);
     if (idx >= 0) {
       submissionCache[idx] = {
@@ -6493,6 +6816,10 @@ async function saveReview() {
 
     // Keep UX responsive: run full refresh in background.
     void loadTeacherData(true);
+    if (calendarSyncResult.warning) {
+      showAlert("批改已保存，但月历自动同步失败，可稍后在老师日历里手动标记。", "info", 4200, true);
+      return;
+    }
     showAlert(
       reviewResult.recovered || statusResult.recovered
         ? "批改保存成功，网络较慢但系统已自动校验写入成功。"
