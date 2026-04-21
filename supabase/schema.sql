@@ -77,6 +77,28 @@ create table if not exists public.reviews (
   updated_at timestamptz not null default now()
 );
 
+create table if not exists public.review_replies (
+  id uuid primary key default gen_random_uuid(),
+  review_id uuid not null unique references public.reviews(id) on delete cascade,
+  submission_id uuid not null references public.submissions(id) on delete cascade,
+  student_id uuid not null references public.profiles(id) on delete cascade,
+  body text not null check (char_length(trim(body)) > 0 and char_length(body) <= 4000),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+alter table public.review_replies
+  add column if not exists review_id uuid references public.reviews(id) on delete cascade;
+
+alter table public.review_replies
+  add column if not exists submission_id uuid references public.submissions(id) on delete cascade;
+
+alter table public.review_replies
+  add column if not exists student_id uuid references public.profiles(id) on delete cascade;
+
+alter table public.review_replies
+  add column if not exists body text not null default '';
+
 create table if not exists public.fines (
   id uuid primary key default gen_random_uuid(),
   student_id uuid not null references public.profiles(id) on delete cascade,
@@ -423,6 +445,9 @@ set
 create index if not exists idx_submissions_student_date on public.submissions (student_id, study_date desc);
 create index if not exists idx_submissions_created_at on public.submissions (created_at desc);
 create index if not exists idx_reviews_submission_id on public.reviews (submission_id);
+create unique index if not exists idx_review_replies_review_id on public.review_replies (review_id);
+create index if not exists idx_review_replies_submission_id on public.review_replies (submission_id);
+create index if not exists idx_review_replies_student_updated on public.review_replies (student_id, updated_at desc);
 create index if not exists idx_fines_student_date on public.fines (student_id, fine_date desc);
 create index if not exists idx_reflections_student_date on public.daily_reflections (student_id, reflection_date desc);
 create index if not exists idx_reflection_comments_reflection_id on public.reflection_comments (reflection_id);
@@ -453,6 +478,11 @@ for each row execute function public.touch_updated_at();
 drop trigger if exists trg_reviews_touch_updated_at on public.reviews;
 create trigger trg_reviews_touch_updated_at
 before update on public.reviews
+for each row execute function public.touch_updated_at();
+
+drop trigger if exists trg_review_replies_touch_updated_at on public.review_replies;
+create trigger trg_review_replies_touch_updated_at
+before update on public.review_replies
 for each row execute function public.touch_updated_at();
 
 drop trigger if exists trg_reflections_touch_updated_at on public.daily_reflections;
@@ -899,6 +929,91 @@ begin
 end;
 $$;
 
+create or replace function public.validate_review_reply_relation()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if not exists (
+    select 1
+    from public.reviews r
+    join public.submissions s on s.id = r.submission_id
+    where r.id = new.review_id
+      and r.submission_id = new.submission_id
+      and s.student_id = new.student_id
+  ) then
+    raise exception 'Review reply must belong to the reviewed submission and student';
+  end if;
+
+  return new;
+end;
+$$;
+
+create or replace function public.notify_review_reply_message()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  review_row public.reviews;
+  submission_row public.submissions;
+  student_name text;
+  reviewer_role text;
+  action_name text;
+  target_page text;
+begin
+  if auth.uid() is null or auth.uid() <> new.student_id then
+    return new;
+  end if;
+
+  select *
+  into review_row
+  from public.reviews
+  where id = new.review_id;
+
+  if review_row.id is null then
+    return new;
+  end if;
+
+  select *
+  into submission_row
+  from public.submissions
+  where id = review_row.submission_id;
+
+  if submission_row.id is null then
+    return new;
+  end if;
+
+  select coalesce(nullif(full_name, ''), login_email, '学生')
+  into student_name
+  from public.profiles
+  where id = new.student_id;
+
+  select role::text
+  into reviewer_role
+  from public.profiles
+  where id = review_row.teacher_id;
+
+  action_name := case when tg_op = 'INSERT' then '回复了' else '更新了回复' end;
+  target_page := case when reviewer_role = 'teammate' then 'teammate-review' else 'teacher-review' end;
+
+  perform public.push_message(
+    review_row.teacher_id,
+    student_name || action_name || submission_row.study_date || ' 的' || public.module_label(submission_row.module) || '批改。',
+    new.student_id,
+    'review_reply',
+    target_page,
+    submission_row.id,
+    review_row.id
+  );
+
+  return new;
+end;
+$$;
+
 create or replace function public.required_modules_for_day(p_day date)
 returns public.task_module[]
 language plpgsql
@@ -1018,9 +1133,22 @@ after insert or update of score, status, comment
 on public.reviews
 for each row execute function public.notify_review_message();
 
+drop trigger if exists trg_review_replies_validate_relation on public.review_replies;
+create trigger trg_review_replies_validate_relation
+before insert or update of review_id, submission_id, student_id
+on public.review_replies
+for each row execute function public.validate_review_reply_relation();
+
+drop trigger if exists trg_review_replies_notify_message on public.review_replies;
+create trigger trg_review_replies_notify_message
+after insert or update of body
+on public.review_replies
+for each row execute function public.notify_review_reply_message();
+
 alter table public.profiles enable row level security;
 alter table public.submissions enable row level security;
 alter table public.reviews enable row level security;
+alter table public.review_replies enable row level security;
 alter table public.fines enable row level security;
 alter table public.daily_reflections enable row level security;
 alter table public.reflection_comments enable row level security;
@@ -1103,6 +1231,48 @@ for update
 to authenticated
 using (public.is_reviewer(auth.uid()))
 with check (public.is_reviewer(auth.uid()));
+
+drop policy if exists review_replies_select_student_or_reviewer on public.review_replies;
+create policy review_replies_select_student_or_reviewer
+on public.review_replies
+for select
+to authenticated
+using (student_id = auth.uid() or public.is_reviewer(auth.uid()));
+
+drop policy if exists review_replies_insert_student on public.review_replies;
+create policy review_replies_insert_student
+on public.review_replies
+for insert
+to authenticated
+with check (
+  student_id = auth.uid()
+  and exists (
+    select 1
+    from public.reviews r
+    join public.submissions s on s.id = r.submission_id
+    where r.id = review_replies.review_id
+      and s.id = review_replies.submission_id
+      and s.student_id = auth.uid()
+  )
+);
+
+drop policy if exists review_replies_update_student on public.review_replies;
+create policy review_replies_update_student
+on public.review_replies
+for update
+to authenticated
+using (student_id = auth.uid())
+with check (
+  student_id = auth.uid()
+  and exists (
+    select 1
+    from public.reviews r
+    join public.submissions s on s.id = r.submission_id
+    where r.id = review_replies.review_id
+      and s.id = review_replies.submission_id
+      and s.student_id = auth.uid()
+  )
+);
 
 drop policy if exists fines_select_teacher_or_owner on public.fines;
 create policy fines_select_teacher_or_owner

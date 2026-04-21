@@ -161,6 +161,8 @@ let studentSubmissionCursor = startOfWeek(new Date());
 let mySubmissionCache = [];
 let myReviewMap = new Map();
 let myAnnotationMap = new Map();
+let myReviewReplyMap = new Map();
+let teacherReviewReplyMap = new Map();
 let selectedStudentReviewId = null;
 let submissionDraftTimer = 0;
 let reviewDraftTimer = 0;
@@ -171,6 +173,7 @@ let unreadMessageCount = 0;
 let messageCache = [];
 let messagePollTimer = 0;
 let messagesFeatureReady = true;
+let reviewRepliesFeatureReady = true;
 let calendarFeatureReady = true;
 let studentCalendarCursor = startOfMonth(new Date());
 let teacherCalendarCursor = startOfMonth(new Date());
@@ -514,7 +517,9 @@ function enhanceUiLayout() {
     "teammate-essay",
   ]);
   rebuildHistoryPanelLayout();
+  injectTeacherWorkbenchChrome();
   injectTeacherReviewPreviewPanel();
+  injectTeacherReplyPanel();
 }
 
 function reorderTabButtons(container, order = []) {
@@ -621,6 +626,69 @@ function rebuildHistoryPanelLayout() {
   panel.dataset.enhanced = "true";
 }
 
+function injectTeacherWorkbenchChrome() {
+  const panel = ui["teacher-panel"];
+  if (!panel || panel.dataset.workbenchEnhanced === "true") {
+    return;
+  }
+
+  const title = panel.querySelector("h2");
+  if (title && !panel.querySelector("#teacher-review-summary")) {
+    const summary = document.createElement("section");
+    summary.id = "teacher-review-summary";
+    summary.className = "teacher-review-summary";
+    summary.innerHTML = `
+      <article class="teacher-summary-card">
+        <span>待处理</span>
+        <strong id="teacher-summary-pending">0</strong>
+      </article>
+      <article class="teacher-summary-card">
+        <span>已批改</span>
+        <strong id="teacher-summary-reviewed">0</strong>
+      </article>
+      <article class="teacher-summary-card">
+        <span>学生已回复</span>
+        <strong id="teacher-summary-replied">0</strong>
+      </article>
+      <article class="teacher-summary-card teacher-summary-card-wide">
+        <span>当前队列</span>
+        <strong id="teacher-summary-scope">全部日期 · 全部模块</strong>
+      </article>
+    `;
+    title.insertAdjacentElement("afterend", summary);
+    ui["teacher-review-summary"] = summary;
+    ui["teacher-summary-pending"] = summary.querySelector("#teacher-summary-pending");
+    ui["teacher-summary-reviewed"] = summary.querySelector("#teacher-summary-reviewed");
+    ui["teacher-summary-replied"] = summary.querySelector("#teacher-summary-replied");
+    ui["teacher-summary-scope"] = summary.querySelector("#teacher-summary-scope");
+  }
+
+  const directChildren = [...panel.children];
+  const adminCards = directChildren.filter((child) => child.classList?.contains("panel-soft") && child.classList.contains("teacher-only"));
+  if (adminCards.length && !panel.querySelector(".teacher-admin-settings")) {
+    const settings = document.createElement("details");
+    settings.className = "teacher-admin-settings teacher-only";
+    settings.innerHTML = `
+      <summary>
+        <div>
+          <p class="teacher-review-kicker">管理设置</p>
+          <strong>角色与学生标识</strong>
+        </div>
+        <span class="muted">低频操作已收起，批改时专注当前队列。</span>
+      </summary>
+      <div class="teacher-admin-settings-body"></div>
+    `;
+    const body = settings.querySelector(".teacher-admin-settings-body");
+    panel.insertBefore(settings, adminCards[0]);
+    for (const card of adminCards) {
+      card.classList.add("teacher-admin-card");
+      body.appendChild(card);
+    }
+  }
+
+  panel.dataset.workbenchEnhanced = "true";
+}
+
 function injectTeacherReviewPreviewPanel() {
   const focusCard = ui["review-images"]?.closest(".teacher-review-focus-card");
   const stageGrid = focusCard?.querySelector(".teacher-review-stage-grid");
@@ -646,6 +714,22 @@ function injectTeacherReviewPreviewPanel() {
   focusCard.insertBefore(previewPanel, stageGrid);
   ui["review-preview"] = previewPanel.querySelector("#review-preview");
 }
+
+function injectTeacherReplyPanel() {
+  const stage = document.querySelector(".teacher-review-stage");
+  const editor = ui["save-review-btn"]?.closest(".teacher-review-form-card");
+  if (!stage || !editor || stage.querySelector("#review-reply-panel")) {
+    return;
+  }
+
+  const replyPanel = document.createElement("section");
+  replyPanel.id = "review-reply-panel";
+  replyPanel.className = "teacher-review-reply-card";
+  replyPanel.innerHTML = renderTeacherReplyPlaceholder("选中作业后，这里会显示学生对本次批改的回复。");
+  editor.insertAdjacentElement("afterend", replyPanel);
+  ui["review-reply-panel"] = replyPanel;
+}
+
 function bindEvents() {
   ui["sign-in-btn"].addEventListener("click", () => void signIn());
   ui["sign-up-btn"].addEventListener("click", () => void signUp());
@@ -1282,6 +1366,9 @@ async function syncSessionUi() {
     submissionCache = [];
     annotationMapBySubmission = new Map();
     teacherReviewMap = new Map();
+    teacherReviewReplyMap = new Map();
+    myReviewReplyMap = new Map();
+    reviewRepliesFeatureReady = true;
     reflectionCache = [];
     reflectionCommentMap = new Map();
     selectedSubmissionId = null;
@@ -5610,9 +5697,11 @@ async function loadStudentData() {
   const submissionIds = submissions.map((x) => x.id);
 
   const reviewMap = await loadReviewMap(submissionIds);
+  const replyMap = await loadReviewReplyMap(submissionIds);
   annotationMapBySubmission = await loadAnnotationMap(submissionIds);
   mySubmissionCache = submissions;
   myReviewMap = reviewMap;
+  myReviewReplyMap = replyMap;
   myAnnotationMap = annotationMapBySubmission;
   if (historyHighlightedSubmissionId && !mySubmissionCache.some((item) => item.id === historyHighlightedSubmissionId)) {
     historyHighlightedSubmissionId = "";
@@ -5647,6 +5736,35 @@ async function loadReviewMap(submissionIds) {
 
   for (const review of data ?? []) {
     map.set(review.submission_id, review);
+  }
+
+  return map;
+}
+
+async function loadReviewReplyMap(submissionIds) {
+  const map = new Map();
+  if (!submissionIds.length || !currentSession) {
+    return map;
+  }
+
+  const { data, error } = await supabase
+    .from("review_replies")
+    .select("*")
+    .in("submission_id", submissionIds)
+    .order("updated_at", { ascending: false });
+
+  if (error) {
+    if (isReviewReplySchemaError(error)) {
+      reviewRepliesFeatureReady = false;
+      return map;
+    }
+    showAlert(`读取学生回复失败：${error.message}`, "error", 4800, true);
+    return map;
+  }
+
+  reviewRepliesFeatureReady = true;
+  for (const reply of data ?? []) {
+    map.set(reply.submission_id, reply);
   }
 
   return map;
@@ -5963,6 +6081,203 @@ function buildTeacherReviewPreviewMarkup(item) {
     </div>
   `;
 }
+
+function renderTeacherReplyPlaceholder(message) {
+  return `
+    <div class="teacher-review-section-title">
+      <div>
+        <p class="teacher-review-kicker">学生回应</p>
+        <h3>批改闭环</h3>
+      </div>
+      <span class="muted">学生看完批改后，可在详情页给老师留一条回复。</span>
+    </div>
+    <div class="teacher-reply-empty">${escapeHtml(message)}</div>
+  `;
+}
+
+function buildTeacherReplyMarkup(submissionId) {
+  if (!reviewRepliesFeatureReady) {
+    return renderTeacherReplyPlaceholder("当前数据库还没有 review_replies 表，重新执行最新 schema.sql 后会启用学生回复。");
+  }
+
+  if (!submissionId) {
+    return renderTeacherReplyPlaceholder("选中作业后，这里会显示学生对本次批改的回复。");
+  }
+
+  const reply = teacherReviewReplyMap.get(submissionId);
+  if (!reply) {
+    return renderTeacherReplyPlaceholder("学生暂时还没有回复这次批改。保存批改后，学生可在提交记录里写一条回复。");
+  }
+
+  return `
+    <div class="teacher-review-section-title">
+      <div>
+        <p class="teacher-review-kicker">学生回应</p>
+        <h3>批改闭环</h3>
+      </div>
+      <span class="status-chip status-passed">已回复</span>
+    </div>
+    <article class="teacher-reply-note">
+      <div class="teacher-reply-note-head">
+        <strong>${escapeHtml(displayName(reply.student_id))}</strong>
+        <span>${escapeHtml(formatDateTime(reply.updated_at || reply.created_at))}</span>
+      </div>
+      <p>${escapeHtml(reply.body)}</p>
+    </article>
+  `;
+}
+
+function renderTeacherReplyPanel(submissionId) {
+  if (!ui["review-reply-panel"]) {
+    return;
+  }
+  ui["review-reply-panel"].innerHTML = buildTeacherReplyMarkup(submissionId);
+}
+
+function renderTeacherReviewSummary() {
+  if (!ui["teacher-review-summary"]) {
+    return;
+  }
+
+  const total = submissionCache.length;
+  const replied = submissionCache.filter((item) => teacherReviewReplyMap.has(item.id)).length;
+  const reviewed = submissionCache.filter((item) => teacherReviewMap.has(item.id) || item.review_status !== "pending").length;
+  const pending = Math.max(0, total - reviewed);
+  const day = ui["teacher-date"]?.value || "全部日期";
+  const module = ui["teacher-module"]?.value || "all";
+  const moduleText = module === "all" ? "全部模块" : MODULE_LABELS[module] ?? module;
+
+  ui["teacher-summary-pending"].textContent = String(pending);
+  ui["teacher-summary-reviewed"].textContent = String(reviewed);
+  ui["teacher-summary-replied"].textContent = String(replied);
+  ui["teacher-summary-scope"].textContent = `${day} · ${moduleText}`;
+}
+
+function buildStudentReviewReplySection(row) {
+  const review = myReviewMap.get(row.id);
+  const reply = myReviewReplyMap.get(row.id);
+
+  if (!reviewRepliesFeatureReady) {
+    return `
+      <section class="student-review-panel student-review-reply-panel">
+        <div class="student-review-section-head">
+          <div>
+            <p class="student-review-section-kicker">我的回复</p>
+            <h4>回复老师批改</h4>
+          </div>
+        </div>
+        <div class="student-review-empty">当前数据库还没升级到回复结构，重新执行最新 schema.sql 后即可使用。</div>
+      </section>
+    `;
+  }
+
+  if (!review) {
+    return `
+      <section class="student-review-panel student-review-reply-panel">
+        <div class="student-review-section-head">
+          <div>
+            <p class="student-review-section-kicker">我的回复</p>
+            <h4>回复老师批改</h4>
+          </div>
+        </div>
+        <div class="student-review-empty">老师批改后，这里会出现回复框。你可以用一条回复说明已修改、仍不理解的问题或下一步计划。</div>
+      </section>
+    `;
+  }
+
+  const savedText = reply
+    ? `最近保存：${formatDateTime(reply.updated_at || reply.created_at)}`
+    : "还没有回复老师。";
+  const placeholder = "例如：老师，我已经按建议重做了第 3 题；第 5 题的语法点还想再确认一下。";
+
+  return `
+    <section class="student-review-panel student-review-reply-panel">
+      <div class="student-review-section-head">
+        <div>
+          <p class="student-review-section-kicker">我的回复</p>
+          <h4>回复老师批改</h4>
+        </div>
+        <span class="student-reply-state">${escapeHtml(savedText)}</span>
+      </div>
+      <textarea
+        id="student-review-reply-input"
+        class="student-review-reply-input"
+        rows="4"
+        maxlength="4000"
+        data-review-reply-input="1"
+        data-submission-id="${escapeAttr(row.id)}"
+        placeholder="${escapeAttr(placeholder)}"
+      >${escapeHtml(reply?.body || "")}</textarea>
+      <div class="student-review-reply-actions">
+        <span class="muted">保存后老师会收到提醒；再次保存会更新同一条回复。</span>
+        ${buildReviewActionButton("save-reply", reply ? "更新回复" : "保存回复", row.id, {}, "btn btn-primary btn-small")}
+      </div>
+    </section>
+  `;
+}
+
+async function saveStudentReviewReply(submissionId, button = null) {
+  const row = findSubmissionRecord(submissionId);
+  const review = myReviewMap.get(submissionId);
+  const input = ui["student-review-body"]?.querySelector("[data-review-reply-input='1']");
+
+  if (!row || !review) {
+    showAlert("老师批改后才能回复。", "error", 4200, true);
+    return;
+  }
+  if (!input || input.dataset.submissionId !== submissionId) {
+    showAlert("没有找到回复输入框，请重新打开批改详情。", "error", 4200, true);
+    return;
+  }
+
+  const body = input.value.trim();
+  if (!body) {
+    showAlert("请先填写要回复老师的内容。", "error", 4200, true);
+    return;
+  }
+  if (body.length > 4000) {
+    showAlert("回复内容不能超过 4000 字。", "error", 4200, true);
+    return;
+  }
+
+  await withButtonBusy(button, "保存中...", async () => {
+    const payload = {
+      review_id: review.id,
+      submission_id: submissionId,
+      student_id: currentSession.user.id,
+      body,
+    };
+    const { data, error } = await supabase
+      .from("review_replies")
+      .upsert(payload, { onConflict: "review_id" })
+      .select("*")
+      .maybeSingle();
+
+    if (error) {
+      if (isReviewReplySchemaError(error)) {
+        reviewRepliesFeatureReady = false;
+        throw new Error("数据库还没有 review_replies 表，请重新执行最新 schema.sql。");
+      }
+      throw error;
+    }
+
+    reviewRepliesFeatureReady = true;
+    const saved = data || {
+      ...payload,
+      updated_at: new Date().toISOString(),
+    };
+    myReviewReplyMap.set(submissionId, saved);
+    teacherReviewReplyMap.set(submissionId, saved);
+    renderHistoryList();
+    renderHistorySyncBoard();
+    renderStudentReviewModal(submissionId);
+    renderTeacherReviewSummary();
+    showAlert("回复已保存，老师会收到提醒。", "info", 3200, true);
+  }).catch((error) => {
+    showAlert(`回复保存失败：${error.message}`, "error", 6200, true);
+  });
+}
+
 function buildStudentSummaryGrid(row) {
   const items = [];
   if (row.word_summary) {
@@ -5987,6 +6302,7 @@ function buildStudentSummaryGrid(row) {
 
 function buildStudentHistoryCard(row, options = {}) {
   const review = myReviewMap.get(row.id);
+  const reply = myReviewReplyMap.get(row.id);
   const annotations = myAnnotationMap.get(row.id) ?? [];
   const status = review?.status ?? row.review_status ?? "pending";
   const hasReview = Boolean(review) || annotations.length > 0;
@@ -6045,6 +6361,7 @@ function buildStudentHistoryCard(row, options = {}) {
         <span class="history-stat-pill">分数 ${escapeHtml(scoreText)}</span>
         <span class="history-stat-pill">图片 ${(row.image_urls ?? []).length} 张</span>
         <span class="history-stat-pill">批注 ${annotations.length} 条</span>
+        <span class="history-stat-pill ${reply ? "is-replied" : ""}">${reply ? "已回复老师" : "未回复"}</span>
       </div>
       <div>
         <p class="history-card-section-label">老师评语</p>
@@ -6059,6 +6376,7 @@ function buildStudentHistoryCard(row, options = {}) {
 
 function buildStudentSyncCard(row) {
   const review = myReviewMap.get(row.id);
+  const reply = myReviewReplyMap.get(row.id);
   const annotations = myAnnotationMap.get(row.id) ?? [];
   const status = review?.status ?? row.review_status ?? "pending";
   const hasReview = Boolean(review) || annotations.length > 0;
@@ -6113,6 +6431,7 @@ function buildStudentSyncCard(row) {
         <span class="history-stat-pill">分数 ${escapeHtml(scoreText)}</span>
         <span class="history-stat-pill">图片 ${(row.image_urls ?? []).length} 张</span>
         <span class="history-stat-pill">批注 ${annotations.length} 条</span>
+        <span class="history-stat-pill ${reply ? "is-replied" : ""}">${reply ? "已回复" : "未回复"}</span>
       </div>
       <p class="sync-card-comment">${escapeHtml(summarizeText(comment, 88) || "老师更新后会显示在这里。")}</p>
       <div class="sync-card-actions">${actions}</div>
@@ -6223,6 +6542,7 @@ function renderStudentReviewModalContent(row) {
         </div>
       </section>
     </div>
+    ${buildStudentReviewReplySection(row)}
     <section class="student-review-panel">
       <div class="student-review-section-head">
         <div>
@@ -6310,6 +6630,10 @@ function handleStudentReviewActionClick(event) {
     openStudentReviewModal(submissionId);
     return;
   }
+  if (actionBtn.dataset.reviewAction === "save-reply") {
+    void saveStudentReviewReply(submissionId, actionBtn);
+    return;
+  }
 
   const sourceUrl = actionBtn.dataset.sourceUrl;
   if (!sourceUrl) {
@@ -6332,11 +6656,13 @@ function renderHistorySyncBoard(rows = getFilteredHistoryRows()) {
 
   const reviewedCount = rows.filter((item) => myReviewMap.has(item.id)).length;
   const annotatedCount = rows.filter((item) => (myAnnotationMap.get(item.id) ?? []).length > 0).length;
+  const repliedCount = rows.filter((item) => myReviewReplyMap.has(item.id)).length;
   stats.innerHTML = [
     `<span class="history-sync-stat">共 ${rows.length} 条</span>`,
     `<span class="history-sync-stat">已处理 ${reviewedCount}</span>`,
     `<span class="history-sync-stat">待处理 ${Math.max(0, rows.length - reviewedCount)}</span>`,
     `<span class="history-sync-stat">有批注 ${annotatedCount}</span>`,
+    `<span class="history-sync-stat">已回复 ${repliedCount}</span>`,
   ].join("");
 
   if (!rows.length) {
@@ -6422,7 +6748,9 @@ async function loadTeacherData(keepSelection = false) {
   submissionCache = data ?? [];
   annotationMapBySubmission = await loadAnnotationMap(submissionCache.map((x) => x.id));
   teacherReviewMap = await loadReviewMap(submissionCache.map((x) => x.id));
+  teacherReviewReplyMap = await loadReviewReplyMap(submissionCache.map((x) => x.id));
 
+  renderTeacherReviewSummary();
   renderTeacherSubmissionList();
   renderTeacherSavedReviewList();
   renderTeacherCalendarStudentOptions();
@@ -6490,6 +6818,7 @@ function renderTeacherSubmissionList() {
       }
 
       const coverage = getAnnotationCoverage(row.id, row.image_urls ?? []);
+      const reply = teacherReviewReplyMap.get(row.id);
       const imgCount = coverage.totalImages;
       const snippet = summarizeText(row.content, 200) || "文字区暂未填写。";
       const coverageText = imgCount === 0
@@ -6511,6 +6840,7 @@ function renderTeacherSubmissionList() {
             <div class="submission-fold-pills">
               <span class="submission-mini-pill">图片 ${imgCount} 张</span>
               <span class="submission-mini-pill ${coverageTone}">${escapeHtml(coverageText)}</span>
+              <span class="submission-mini-pill ${reply ? "is-replied" : "is-waiting-reply"}">${reply ? "学生已回复" : "未回复"}</span>
               ${renderTodayBadge(row.study_date)}
             </div>
           </div>
@@ -6518,6 +6848,7 @@ function renderTeacherSubmissionList() {
         </summary>
         <div class="submission-fold-body">
           <p class="submission-meta">${imgCount > 0 ? `已批注图片 ${coverage.annotatedSources}/${imgCount}` : "暂无图片可批注"} · 批注记录 ${coverage.totalAnnotations} 条</p>
+          ${reply ? `<p class="submission-meta submission-reply-snippet">学生回复：${escapeHtml(summarizeText(reply.body, 72))}</p>` : ""}
           <p class="submission-content">${escapeHtml(snippet)}</p>
           ${renderImageThumbs(row.image_urls ?? [], true)}
           <div class="inline-actions">
@@ -6577,6 +6908,7 @@ function renderTeacherSavedReviewList() {
     const status = review.status || submission.review_status || "pending";
     const score = Number.isFinite(Number(review.score)) ? `${Number(review.score)} 分` : "未评分";
     const snippet = String(review.comment || "").trim().slice(0, 120);
+    const reply = teacherReviewReplyMap.get(submission.id);
     const isToday = isTodayDate(submission.study_date);
 
     const item = document.createElement("article");
@@ -6596,9 +6928,11 @@ function renderTeacherSavedReviewList() {
         <div class="inline-actions">
           ${renderTodayBadge(submission.study_date)}
           <span class="status-chip ${statusClass(status)}">${STATUS_LABELS[status] ?? status}</span>
+          <span class="submission-mini-pill ${reply ? "is-replied" : "is-waiting-reply"}">${reply ? "有回复" : "未回复"}</span>
         </div>
       </div>
       <p class="translation-attempt-snippet">${escapeHtml(snippet || "老师暂未填写评语。")}</p>
+      ${reply ? `<p class="translation-attempt-snippet teacher-saved-reply-snippet">学生回复：${escapeHtml(summarizeText(reply.body, 80))}</p>` : ""}
       <div class="inline-actions">
         <span class="muted">保存于：${escapeHtml(savedTime)}</span>
         <button class="btn btn-ghost btn-small" type="button" data-saved-review-id="${submission.id}" title="回到这条已保存批改">打开</button>
@@ -6623,6 +6957,7 @@ async function selectSubmissionForReview(submissionId, keepStatus = false) {
   ui["review-selection-stats"].innerHTML = buildReviewSelectionStatsMarkup(item);
   ui["review-images"].innerHTML = renderReviewImageActions(item.image_urls ?? [], submissionId);
   renderReviewAnnotations(submissionId);
+  renderTeacherReplyPanel(submissionId);
   if (ui["review-preview"]) {
     ui["review-preview"].innerHTML = buildTeacherReviewPreviewMarkup(item);
   }
@@ -6745,6 +7080,7 @@ function clearReviewEditor() {
   ui["review-selection-stats"].innerHTML = `<span class="teacher-review-empty-pill">先在左侧选择一条作业</span>`;
   ui["review-images"].innerHTML = renderReviewPlaceholder("先选中一条作业，再查看图片状态。");
   ui["review-annotations"].innerHTML = renderReviewPlaceholder("已保存的批注图会显示在这里。");
+  renderTeacherReplyPanel("");
   if (ui["review-preview"]) {
     ui["review-preview"].innerHTML = renderReviewPlaceholder("选中一条提交记录后，这里会显示完整文字内容和总结。");
   }
@@ -6813,6 +7149,7 @@ async function saveReview() {
       updated_at: new Date().toISOString(),
     };
     teacherReviewMap.set(selectedSubmissionId, savedReview);
+    renderTeacherReviewSummary();
     renderTeacherSubmissionList();
     renderTeacherSavedReviewList();
     ui["review-last-saved"].textContent =
@@ -7891,6 +8228,9 @@ function messageEventTitle(eventType) {
   if (eventType === "review") {
     return "老师已批改作业";
   }
+  if (eventType === "review_reply") {
+    return "学生回复了批改";
+  }
   return "消息提醒";
 }
 
@@ -7912,6 +8252,15 @@ function isMessageSchemaError(error) {
     msg.includes("event_type") ||
     msg.includes("read_at") ||
     msg.includes("link_page")
+  );
+}
+
+function isReviewReplySchemaError(error) {
+  const msg = toErrorMessage(error);
+  return (
+    msg.includes("Could not find the table 'public.review_replies'") ||
+    msg.includes("review_replies") ||
+    msg.includes("review_id")
   );
 }
 
@@ -8076,11 +8425,12 @@ function showAlert(message, type = "info", duration = 4600, popup = false) {
     msg.includes("Could not find the table 'public.reflection_comments'") ||
     msg.includes("Could not find the table 'public.image_annotations'") ||
     msg.includes("Could not find the table 'public.calendar_marks'") ||
+    msg.includes("Could not find the table 'public.review_replies'") ||
     msg.includes("Could not find the table 'public.translation_prompts'") ||
     msg.includes("Could not find the table 'public.translation_attempts'") ||
     msg.includes("Could not find the table 'public.translation_reviews'")
   ) {
-    msg = "数据库缺少新表（daily_reflections / reflection_comments / image_annotations / calendar_marks / translation_prompts / translation_attempts / translation_reviews）。请前往数据库后台的 SQL 编辑器重新执行最新数据库脚本。";
+    msg = "数据库缺少新表（daily_reflections / reflection_comments / image_annotations / calendar_marks / review_replies / translation_prompts / translation_attempts / translation_reviews）。请前往数据库后台的 SQL 编辑器重新执行最新数据库脚本。";
   } else if (
     msg.includes("function public.set_profile_label") ||
     msg.includes("set_profile_label(")
